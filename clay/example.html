@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sample page with a mascot</title>
+<!-- An ordinary page that knows nothing about Dollop, apart from the one script and the one tag below. -->
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-content: center; justify-items: center; background: #fff; color: #1b1b1b; font: 16px/1.5 system-ui, sans-serif; padding: 1rem; box-sizing: border-box; }
+  form { width: 21rem; max-width: calc(100vw - 2rem); display: grid; gap: 0.9rem; } h1 { font-size: 1.6rem; margin: 0; text-align: center; }
+  label { display: grid; gap: 0.25rem; font-weight: 600; } input, button { font: inherit; padding: 0.65rem 0.75rem; border: 1.5px solid #767676; border-radius: 6px; } input[aria-invalid="true"] { border-color: #b3261e; }
+  button { background: #1b1b1b; color: #fff; border-color: #1b1b1b; font-weight: 600; cursor: pointer; } p { margin: 0; min-height: 1.5em; text-align: center; } dollop-mascot { width: 250px; height: 230px; }
+</style>
+</head>
+<body>
+<dollop-mascot id="pal" model="WyIjM2ZhNjZhIiwibm9vbiIsImNsYXkiLFsicGlwIiwiYmFsbCIsMCxbMCwwLDBdLG51bGwsNyw0LDAsMCwwLDEsIm9uZSIsNiwwLDBdLFsidGFpbCIsImhvcm4iLDEsWzAuMzMzLC0wLjY2NywtMC42NjddLFswLjk0OSwwLjEwNCwtMC4yOTddLDcsNSwyLDAsMCwyLCJvbmUiLDYsMCwwXSxbInNwaWtlIiwiaG9ybiIsMSxbMC40NDcsMC44OTQsMF0sbnVsbCw1LDEsMCwwLDIsMSwicmluZyIsNSwwLDBdLFsiZXllIiwiZXllIiwxLFswLjQwOCwwLjQwOCwwLjgxNl0sbnVsbCw0LDQsMCwwLDQsMSwicGFpciIsNiwwLDBdLFsibW91dGgiLCJtb3V0aCIsMSxbMCwtMC4zMTYsMC45NDldLG51bGwsNCwzLDIsMCw0LDEsIm9uZSIsNiwwLDBdLFsiYXJtIiwibGltYiIsMSxbMSwwLDBdLFswLjc0MywtMC42NjksMF0sNCwyLDAsMCwwLDEsInBhaXIiLDYsMCwwXSxbImxlZyIsImxpbWIiLDEsWzAuNDQ3LC0wLjg5NCwwXSxbMC4xMjMsLTAuOTkyLDBdLDYsMSwwLDAsMCwxLCJwYWlyIiw2LDAsMF1d"></dollop-mascot>
+<form novalidate>
+  <h1>Create your account</h1>
+  <label>Email <input id="email" type="email" autocomplete="off"></label>
+  <label>Password <input id="pass" type="password" autocomplete="new-password"></label>
+  <button>Sign up</button>
+  <p id="msg" role="status">This is a sample. Nothing you type is sent.</p>
+</form>
+
+<script src="embed.js"></script>
+<script>
+  const pal = document.querySelector("#pal"), email = document.querySelector("#email"), pass = document.querySelector("#pass"), msg = document.querySelector("#msg");
+  if (location.hash.length > 1) pal.model = location.hash.slice(1);
+
+  email.onfocus = () => { pal.play("idle"); pal.lookAt(email); };   // reads along
+  pass.onfocus = () => pal.play("shy");                             // never peeks
+  email.onblur = pass.onblur = () => { pal.play("idle"); pal.lookAt(null); };
+  document.querySelector("form").onsubmit = (e) => {
+    e.preventDefault(); const badMail = !/.+@.+\..+/.test(email.value), badPass = pass.value.length < 8;
+    email.setAttribute("aria-invalid", badMail); pass.setAttribute("aria-invalid", !badMail && badPass);
+    if (badMail || badPass) { msg.textContent = badMail ? "That email address looks incomplete." : "Use at least 8 characters for the password."; (badMail ? email : pass).focus(); pal.play("idle"); pal.play("no"); }
+    else { msg.textContent = "You're in. (Not really: this is a sample.)"; document.activeElement.blur(); pal.play("happy"); pal.play("cheer"); }
+  };
+</script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Explore mascots: Dollop</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="mascots.css">
+</head>
+<!-- Agents: dollop.mascots({ about: "coffee shop", colour: "#5b4bff", n: 6 }) returns names, model text and links. See AGENTS.md. -->
+<body>
+<header class="top"><a class="brand" href="index.html"><img src="icon.png" alt="" width="40" height="40">Dollop</a>
+  <nav aria-label="Pages"><button id="all" aria-pressed="true">Explore</button><button id="kept" aria-pressed="false">Kept</button><a class="link" href="build.html">Build</a></nav></header>
+<main>
+  <form id="ask" class="ask" role="search">
+    <div><label class="label" for="about">What is your mascot for?</label><input id="about" class="about" type="text" placeholder="a coffee shop" maxlength="80" autocomplete="off" spellcheck="false"></div>
+    <div><label class="label" for="colour">Brand colour</label><div class="colour"><input id="colour" type="color" value="#3f6df2"><button type="button" id="any" hidden>Any</button></div></div>
+    <div><label class="label" for="kind">Kind</label><select id="kind"><option value="">All kinds</option></select></div>
+  </form>
+  <ul id="grid" class="grid"></ul>
+  <div id="none" class="none" hidden><dollop-mascot id="us" mood="sad"></dollop-mascot><p id="why">Nothing kept yet. Press Keep on a mascot you like and it will wait for you here, on this device.</p></div>
+  <button id="more" class="more">Show more</button>
+</main>
+<script src="core.js"></script><script src="render.js"></script><script src="mascots.js"></script><script src="embed.js"></script><script src="tiles.js"></script>
+<script>
+const $ = (s) => document.querySelector(s), root = document.documentElement.style; let C, M, tiles, shown = 0, mode = "all", colour = null;
+function more() {
+  if (mode === "kept") { const l = keptList().map(C.unpack).filter(Boolean); l.forEach((m) => tiles.add(m)); $("#none").hidden = !!l.length; $("#more").hidden = true; return; }
+  $("#none").hidden = true; $("#more").hidden = false; const n = 25; M.ideas({ about: $("#about").value, kind: $("#kind").value, colour, from: shown, n }).forEach(({ model }, i) => tiles.add(model, i === 0 || i === 14)); shown += n;
+}
+function reset() {
+  tiles.clear(); shown = 0; const T = colour && C.palette(colour); for (const [k, v] of [["--paper", T && T.bg], ["--ink", T && T.tones[4]]]) T ? root.setProperty(k, v) : root.removeProperty(k); $("#any").hidden = !colour; $("#colour").classList.toggle("unset", !colour); $("#colour").title = colour ? "" : "Any colour"; $("#ask").hidden = mode === "kept";
+  $("#all").setAttribute("aria-pressed", mode === "all"); $("#kept").setAttribute("aria-pressed", mode === "kept"); more();
+  const q = new URLSearchParams(); if ($("#about").value) q.set("about", $("#about").value); if (colour) q.set("colour", colour.slice(1)); if ($("#kind").value) q.set("kind", $("#kind").value); if (mode === "kept") q.set("kept", 1); history.replaceState(null, "", "#" + q);
+}
+let wait = 0; const soon = () => { clearTimeout(wait); wait = setTimeout(reset, 260); };
+$("#about").oninput = soon; $("#kind").onchange = reset; $("#colour").oninput = (e) => { colour = e.target.value; soon(); }; $("#any").onclick = () => { colour = null; reset(); }; $("#ask").onsubmit = (e) => { e.preventDefault(); clearTimeout(wait); reset(); };
+$("#more").onclick = more; $("#all").onclick = () => { mode = "all"; reset(); }; $("#kept").onclick = () => { mode = "kept"; reset(); };
+
+DollopLive.ready().then((core) => {
+  C = core; M = DollopMascots(C); $("#us").model = C.pack(M.dollop()); tiles = DollopTiles($("#grid"), C, { onkeep: () => mode === "kept" && reset() });
+  if (!tiles) { $("#none").hidden = false; $("#why").textContent = "This page needs WebGL 2, and this browser has it switched off or doesn't support it."; $("#more").hidden = true; return; }
+  for (const [k, v] of Object.entries(M.KINDS)) $("#kind").add(new Option(v.label, k));
+  const read = () => { const q = new URLSearchParams(location.hash.slice(1)); $("#about").value = q.get("about") || ""; colour = /^[0-9a-f]{6}$/.test(q.get("colour") || "") ? "#" + q.get("colour") : null; if (colour) $("#colour").value = colour; $("#kind").value = M.KINDS[q.get("kind")] ? q.get("kind") : ""; mode = q.get("kept") ? "kept" : "all"; reset(); };
+  read(); addEventListener("hashchange", read);
+  window.dollop = { kinds: Object.keys(M.KINDS), mascots: (o = {}) => M.ideas({ ...o, n: Math.min(100, o.n || 12) }).map(({ kind, model }) => ({ name: mascotName(model), kind, model: C.pack(model), view: new URL("view.html#" + C.pack(model), location.href.split("#")[0]).href })) };
+});
+</script>
+</body>
+</html>

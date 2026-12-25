@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "node pages.js",
+  "outputDirectory": "public",
+  "trailingSlash": false,
+  "headers": [{ "source": "/clay/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] }],
+  "rewrites": [
+    { "source": "/mascots", "destination": "/mascots.html" },
+    { "source": "/mascots/:name([a-z]+)", "destination": "/mascots/:name.html" }
+  ]
+}

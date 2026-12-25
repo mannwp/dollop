@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dollop: living 3D mascots for your website</title>
+<meta name="description" content="Say what it's for, get a 3D mascot that blinks, watches the cursor and reacts to what happens on your page.">
+<link rel="icon" href="icon.png">
+<script>if (location.hash.length > 60) location.replace("build.html" + location.hash);   // links made before the editor moved</script>
+<link rel="stylesheet" href="mascots.css">
+</head>
+<!-- Agents: explore.html has dollop.mascots(), build.html has dollop.run(). See AGENTS.md. -->
+<body>
+<header class="top"><a class="brand" href="index.html" aria-current="page"><img src="icon.png" alt="" width="40" height="40">Dollop</a>
+  <nav aria-label="Pages"><a class="link" href="explore.html">Explore</a><a class="link" href="explore.html#kept=1">Kept</a><a class="link" href="build.html">Build</a></nav></header>
+<main>
+  <form id="ask" class="hero" role="search">
+    <h1><label for="about">What is your mascot for?</label></h1>
+    <div class="line"><input id="about" class="about" type="text" placeholder="a coffee shop" maxlength="80" autocomplete="off" spellcheck="false"><dollop-mascot id="us" shadow="off" label="Dollop, our own mascot"></dollop-mascot></div>
+    <div class="under"><p>Dollop makes 3D mascots that live on your website. They blink, watch the cursor and react to what happens on the page.</p>
+      <div class="colour"><label class="label" for="colour">Brand colour</label><input id="colour" type="color" value="#3f6df2" class="unset" title="Any colour"></div><button class="solid">Show me mascots</button></div>
+  </form>
+  <ul id="home" class="grid" aria-label="Suggestions"></ul>
+
+  <section class="react" aria-labelledby="reacts">
+    <dollop-mascot id="pal"></dollop-mascot>
+    <div><h2 id="reacts">When something happens, it reacts</h2>
+      <div id="events" class="events">
+        <button data-mood="cheer">Someone signs up</button>
+        <button data-mood="think">An answer is loading</button>
+        <button data-mood="shy">They type a password</button>
+        <button data-mood="no">A payment fails</button>
+        <button data-mood="sleep">Nobody clicks for a while</button>
+      </div>
+      <pre id="line" aria-live="polite">pal.play("cheer")</pre>
+      <p>That one line is all your page has to say. <a href="example.html">See it on a sign-up form</a></p></div>
+  </section>
+  <a class="last" href="build.html"><span>Or shape one yourself</span></a>
+</main>
+<script src="core.js"></script><script src="render.js"></script><script src="mascots.js"></script><script src="embed.js"></script><script src="tiles.js"></script>
+<script>
+const $ = (s) => document.querySelector(s), us = $("#us"), pal = $("#pal"), root = document.documentElement.style; let C, M, tiles, colour = null, wait = 0, typed = false;
+function suggest() {
+  const T = colour && C.palette(colour); if (T) { root.setProperty("--paper", T.bg); root.setProperty("--ink", T.tones[4]); $("#colour").classList.remove("unset"); $("#colour").title = ""; }
+  tiles.clear(); M.ideas({ about: $("#about").value, colour, n: 10 }).forEach(({ model }) => tiles.add(model));
+}
+const soon = () => { typed = true; if (us.mood !== "think") us.play("think"); clearTimeout(wait); wait = setTimeout(suggest, 300); };
+$("#about").onfocus = () => us.lookAt($("#about")); $("#about").onblur = () => us.lookAt(null); $("#about").oninput = soon; $("#colour").oninput = (e) => { colour = e.target.value; soon(); };
+$("#ask").onsubmit = (e) => { e.preventDefault(); const q = new URLSearchParams(); if ($("#about").value) q.set("about", $("#about").value); if (colour) q.set("colour", colour.slice(1)); location.href = "explore.html#" + q; };
+$("#events").onclick = (e) => { const m = e.target.dataset.mood; if (!m) return; pal.play("idle"); pal.play(m); $("#line").textContent = `pal.play("${m}")`; for (const b of $("#events").children) b.setAttribute("aria-pressed", b === e.target); };
+DollopLive.ready().then((core) => {
+  C = core; M = DollopMascots(C); us.model = C.pack(M.dollop()); us.addEventListener("ready", () => us.play("wave"), { once: true }); pal.model = C.pack(M.make({ seed: 7, kind: "octopus", colour: "#ff6b4a", name: "Inky" }));
+  tiles = DollopTiles($("#home"), C, { ondone: () => { if (typed) { typed = false; us.play("idle"); us.play("cheer"); } } }); if (tiles) suggest(); else $("#home").hidden = true;
+});
+</script>
+</body>
+</html>

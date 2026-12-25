@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Dollop: a mascot for your product</title>
+    <meta
+      name="description"
+      content="Choose a character, give it your brand colour and put it on your site. Flat or 3D, animated, with SVG files."
+    />
+    <link rel="icon" href="icon.svg" />
+    <script>
+      if (location.hash.length > 160 && !/[#&]c=/.test(location.hash))
+        location.replace("clay/build.html" + location.hash); // links from the older clay version
+    </script>
+    <link rel="stylesheet" href="site.css" />
+  </head>
+  <!-- Agents: see AGENTS.md. Dollop.suggest({ about, color, n }) and Dollop.svg(spec) work on every page here. -->
+  <body>
+    <header class="top">
+      <a class="brand" href="index.html" aria-label="Dollop, home"><img src="icon.svg" alt="" />ollop</a
+      ><a href="explore.html">Explore</a><a href="build.html">Build</a><a href="explore.html#kept=1">Kept</a>
+    </header>
+    <main>
+      <section class="hero">
+        <div>
+          <h1>A mascot that looks like it belongs to your brand</h1>
+          <p>
+            Choose a character and give it your colour. You get clean vector files, and a live version that reacts to
+            what people do on your site.
+          </p>
+          <form class="ask" id="ask">
+            <label class="field"
+              >Company<input type="text" id="brand" maxlength="24" placeholder="Northwind" autocomplete="organization"
+            /></label>
+            <label class="field wide"
+              >What do you do?<input
+                type="text"
+                id="about"
+                maxlength="80"
+                placeholder="Accounting for small shops"
+                autocomplete="off"
+            /></label>
+            <div class="field">
+              Colour<span class="custom"
+                ><input type="color" id="color" aria-label="Pick your brand colour" /><input
+                  type="text"
+                  id="hex"
+                  maxlength="7"
+                  aria-label="Your brand colour as a hex code"
+                  spellcheck="false"
+                  autocomplete="off"
+              /></span>
+            </div>
+          </form>
+          <div class="row">
+            <div class="seg" id="mode" role="group" aria-label="Style">
+              <button data-mode="flat">Flat</button><button data-mode="3d">3D</button>
+            </div>
+            <div class="seg" id="look" role="group" aria-label="Colouring">
+              <button data-look="solid">Solid</button><button data-look="light">Light</button
+              ><button data-look="dark">Dark</button>
+            </div>
+            <a class="btn" id="get">Get this mascot</a>
+          </div>
+        </div>
+        <div class="stage"><dollop-mascot id="big"></dollop-mascot></div>
+      </section>
+      <div class="cast" id="cast" role="group" aria-label="Characters"></div>
+      <div class="every"><a class="btn plain" id="every" href="explore.html"></a></div>
+
+      <section class="yours">
+        <div class="made" id="made"></div>
+        <div>
+          <h2>Didn't like any? Build your own</h2>
+          <p>
+            Pull a body into shape or draw one, then add a face, ears, a hat and the rest. You get it flat and in 3D,
+            with the same files and the same moves.
+          </p>
+          <a class="btn" href="build.html">Build a mascot</a>
+        </div>
+      </section>
+
+      <section class="use">
+        <h2>In your product</h2>
+        <p>These are working examples. Type in the form, send a message, press the buttons.</p>
+        <div class="scenes">
+          <div class="scene signup">
+            <div class="left"><dollop-mascot id="s1"></dollop-mascot></div>
+            <form id="join" novalidate>
+              <h3>Create your <span class="co"></span> account</h3>
+              <label class="field">Work email<input type="email" id="email" autocomplete="off" /></label
+              ><label class="field">Password<input type="password" id="pass" autocomplete="off" /></label
+              ><button class="btn own">Create account</button>
+              <p class="note" id="joined" role="status">An example. Nothing is sent.</p>
+            </form>
+          </div>
+          <div class="scene chat">
+            <div class="bar">
+              <dollop-mascot id="s2" crop="head"></dollop-mascot><span><span class="co"></span> support</span>
+            </div>
+            <div class="log" id="log" aria-live="polite">
+              <p>Hi, how can we help?</p>
+              <p class="me">Can I change my plan?</p>
+              <p>Yes, any time. It switches over on your next bill.</p>
+            </div>
+            <form id="chat">
+              <input
+                type="text"
+                id="msg"
+                aria-label="Message"
+                placeholder="Where is my invoice?"
+                autocomplete="off"
+              /><button class="btn own">Send</button>
+            </form>
+          </div>
+          <div class="scene empty">
+            <dollop-mascot id="s3" mood="sleep"></dollop-mascot>
+            <h3>No invoices yet</h3>
+            <p class="s">Your first one will show up here.</p>
+            <button class="btn own" id="first">Create invoice</button>
+          </div>
+          <div class="scene lost">
+            <dollop-mascot id="s4" mood="sad"></dollop-mascot>
+            <h3>We can't find that page</h3>
+            <p class="s">It may have moved, or the link is wrong.</p>
+            <button class="btn" id="back">Go home</button>
+          </div>
+          <div class="scene icons">
+            <div class="app" id="app"></div>
+            <h3>App icon and browser tab</h3>
+            <div class="tab"><span id="tab"></span><span class="co"></span></div>
+          </div>
+        </div>
+      </section>
+      <section class="end">
+        <dollop-mascot character="dollop" color="#d92d62" mode="3d" name="Dollop"></dollop-mascot>
+        <div>
+          <h2>One line on your page, or just the files</h2>
+          <p>
+            The live version is a single script with nothing else to install. If you only need files, take SVG, PNG,
+            GIF, MP4, Lottie or a 3D model.
+          </p>
+        </div>
+        <a class="btn" id="get2">Get this mascot</a>
+      </section>
+    </main>
+    <footer>
+      <span>Made with Dollop</span><a href="https://github.com/mannwp/dollop">Docs and source</a
+      ><span>Free to use, MIT licence</span>
+    </footer>
+    <script src="mascot.js"></script>
+    <script src="site.js"></script>
+    <script>
+      let { spec, mode, q, given } = fromHash(location.hash),
+        order = [],
+        brand = q.get("brand") || "",
+        about = q.get("about") || "",
+        timer = 0;
+      const cast = {};
+      if (!given) {
+        spec = Dollop.clean({ character: "dollop", color: "#d92d62" });
+        mode = "3d";
+      }
+      const colour = colourField((c) => {
+        spec = { ...spec, color: c };
+        show();
+      });
+      const all = [$("#big"), $("#s1"), $("#s2"), $("#s3"), $("#s4")];
+      function list() {
+        order = Dollop.suggest({ about, n: 18 }).map((s) => s.character);
+      }
+      function show() {
+        paint(spec.color);
+        all.forEach((m, i) => {
+          m.spec = i === 4 ? onBrand(spec) : spec;
+          m.setAttribute("mode", mode);
+        });
+        $("#s4").setAttribute("on", spec.color);
+        press($("#mode"), "mode", mode);
+        press($("#look"), "look", spec.look);
+        for (const c of order) {
+          if (!cast[c]) {
+            const b = (cast[c] = document.createElement("button")),
+              m = document.createElement("dollop-mascot");
+            b.dataset.c = c;
+            b.title = Dollop.CAST[c].label;
+            b.setAttribute("aria-label", b.title);
+            for (const k of ["still", "follow", "shadow"]) m.setAttribute(k, "off");
+            b.append(m);
+            b.onpointerenter = () => m.play("wave");
+          }
+          const b = cast[c],
+            m = b.firstChild;
+          m.spec = { ...spec, character: c, name: "", extra: "none" };
+          m.setAttribute("mode", mode);
+          b.setAttribute("aria-pressed", c === spec.character);
+        }
+        if ([...$("#cast").children].map((b) => b.dataset.c).join() !== order.join())
+          $("#cast").replaceChildren(...order.map((c) => cast[c]));
+        const ours = spec.character === "dollop";
+        for (const g of [$("#get"), $("#get2")]) g.textContent = ours ? "Choose yours" : "Get this mascot";
+        document
+          .querySelectorAll(".co")
+          .forEach((e) => (e.textContent = brand || (spec.character === "dollop" ? "Dollop" : "Northwind")));
+        const tint = getComputedStyle(document.documentElement).getPropertyValue("--tint");
+        $("#app").innerHTML = Dollop.svg(onBrand(spec), { crop: "head", back: spec.color });
+        $("#tab").innerHTML = Dollop.svg(spec, { crop: "head" });
+        colour(spec.color);
+        const h = toHash(spec, mode);
+        $("#get").href = $("#get2").href = "view.html" + h;
+        $("#every").href =
+          "explore.html#" + new URLSearchParams({ color: spec.color.slice(1), ...(mode === "3d" ? { mode } : {}) });
+        history.replaceState(null, "", toHash(spec, mode, { brand, about }));
+      }
+      $("#every").textContent = `See all ${Dollop.search().hits.length} characters`;
+      $("#brand").value = brand;
+      $("#about").value = about;
+      list();
+      show();
+      setTimeout(() => $("#big").play("wave"), 500);
+      for (const g of [$("#get"), $("#get2")])
+        g.onclick = (e) => {
+          if (spec.character !== "dollop") return;
+          e.preventDefault();
+          $("#cast").scrollIntoView({ block: "center", behavior: "smooth" });
+          $("#cast button").focus({ preventScroll: true });
+        }; // Dollop is ours, so this leads to the characters you can have
+      $("#cast").onclick = (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        spec = { ...spec, character: b.dataset.c };
+        show();
+        $(`#cast [data-c="${spec.character}"]`).focus();
+        $("#big").play("wave");
+      };
+      $("#mode").onclick = (e) => {
+        if (e.target.dataset.mode) {
+          mode = e.target.dataset.mode;
+          show();
+        }
+      };
+      $("#look").onclick = (e) => {
+        if (e.target.dataset.look) {
+          spec = { ...spec, look: e.target.dataset.look };
+          show();
+        }
+      };
+      $("#brand").oninput = (e) => {
+        brand = e.target.value.trim();
+        show();
+      };
+      $("#about").onfocus = () => $("#big").lookAt($("#about"));
+      $("#about").onblur = () => $("#big").lookAt(null);
+      $("#about").oninput = (e) => {
+        about = e.target.value;
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          list();
+          if (about.trim() && Dollop.search(about).hits.length) spec = { ...spec, character: order[0] };
+          show();
+          $("#big").play("nod");
+        }, 350);
+      };
+      $("#ask").onsubmit = (e) => e.preventDefault();
+      changing($("#made"), 3, true);
+      const s1 = $("#s1"),
+        s2 = $("#s2"),
+        s3 = $("#s3");
+      $("#email").onfocus = () => {
+        s1.play("idle");
+        s1.lookAt($("#email"));
+      };
+      $("#pass").onfocus = () => {
+        s1.lookAt(null);
+        s1.play("shy");
+      };
+      $("#email").onblur = () => s1.lookAt(null);
+      $("#pass").onblur = () => s1.play("idle");
+      $("#join").onsubmit = (e) => {
+        e.preventDefault();
+        s1.play("idle");
+        const ok = /.+@.+\..+/.test($("#email").value) && $("#pass").value;
+        s1.play(ok ? "cheer" : "no");
+        $("#joined").textContent = ok
+          ? "Welcome aboard. (Still just an example.)"
+          : !$("#pass").value && /.+@.+\..+/.test($("#email").value)
+            ? "Choose a password."
+            : "Enter an email like you@company.com.";
+      };
+      $("#chat").onsubmit = (e) => {
+        e.preventDefault();
+        const t = $("#msg").value.trim();
+        if (!t) return;
+        const say = (x, me) => {
+          const p = document.createElement("p");
+          p.textContent = x;
+          if (me) p.className = "me";
+          $("#log").append(p);
+          while ($("#log").children.length > 5) $("#log").firstChild.remove();
+        };
+        say(t, true);
+        $("#msg").value = "";
+        s2.play("think");
+        setTimeout(() => {
+          say("Good question. Let me check that for you.");
+          s2.play("idle");
+          s2.play("nod");
+        }, 1500);
+      };
+      $("#first").onclick = () => {
+        s3.play("idle");
+        s3.play("cheer");
+        $(".empty h3").textContent = "Invoice 001 created";
+        $(".empty .s").textContent = "It's saved as a draft.";
+      };
+      $("#back").onclick = () => {
+        $("#s4").play("idle");
+        $("#s4").play("nod");
+      };
+    </script>
+  </body>
+</html>

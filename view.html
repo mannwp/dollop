@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Mascot: Dollop</title>
+    <meta
+      name="description"
+      content="Change the colour, eyes and style of your mascot, then download it as SVG, PNG, GIF, MP4, Lottie or a 3D model, or copy the code for your site."
+    />
+    <link rel="icon" href="icon.svg" />
+    <script>
+      if (location.hash.length > 160 && !/[#&]c=/.test(location.hash))
+        location.replace("clay/view.html" + location.hash);
+      else if (!/[#&]c=/.test(location.hash)) location.replace("explore.html");
+    </script>
+    <link rel="stylesheet" href="site.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="index.html" aria-label="Dollop, home"><img src="icon.svg" alt="" />ollop</a
+      ><a href="explore.html">Explore</a><a href="build.html">Build</a><a href="explore.html#kept=1">Kept</a>
+    </header>
+    <main>
+      <h1 class="unseen" id="heading">Your mascot</h1>
+      <section class="kit">
+        <div>
+          <div class="stage" id="stage"><dollop-mascot id="it"></dollop-mascot></div>
+          <div class="row" style="margin-top: 0.8rem">
+            <div class="seg" id="back" role="group" aria-label="Background">
+              <button data-back="grey">Grey</button><button data-back="white">White</button
+              ><button data-back="brand">Brand</button><button data-back="dark">Black</button>
+            </div>
+          </div>
+        </div>
+        <div class="side">
+          <input
+            class="title"
+            id="name"
+            type="text"
+            maxlength="24"
+            aria-label="Name"
+            spellcheck="false"
+            autocomplete="off"
+          />
+          <div class="row get">
+            <button class="btn" id="tofiles">Download</button><button class="btn plain" id="tocode">Get the code</button
+            ><button class="btn plain" id="keep">Keep</button><a class="btn plain" id="edit" hidden>Edit</a
+            ><span class="note" id="say" role="status"></span>
+          </div>
+          <div>
+            <span class="label">Style</span>
+            <div class="row">
+              <div class="seg" id="mode" role="group" aria-label="Style">
+                <button data-mode="flat">Flat</button><button data-mode="3d">3D</button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <span class="label">Colour</span>
+            <span class="custom"
+              ><input type="color" id="color" aria-label="Pick your brand colour" /><input
+                type="text"
+                id="hex"
+                maxlength="7"
+                aria-label="Your brand colour as a hex code"
+                spellcheck="false"
+                autocomplete="off"
+            /></span>
+          </div>
+          <div>
+            <span class="label">Colouring</span>
+            <div class="chips" id="look"></div>
+          </div>
+          <div>
+            <span class="label">Eyes</span>
+            <div class="chips" id="eyes"></div>
+          </div>
+          <div>
+            <span class="label">Wearing</span>
+            <div class="chips" id="extra"></div>
+          </div>
+          <div>
+            <span class="label">What it does</span>
+            <div class="chips" id="moods"></div>
+          </div>
+        </div>
+      </section>
+      <section class="use">
+        <h2 id="files" tabindex="-1">Files</h2>
+        <p>
+          The SVGs open in Figma and Illustrator, with every shape an editable path. GLB is the 3D model with all twelve
+          movements, for Blender, three.js and games. STL is for 3D printing.
+        </p>
+        <div class="sheet" id="sheet"></div>
+      </section>
+      <section class="use">
+        <h2>Moving pictures</h2>
+        <p>Choose what it does, then a file. Each one plays round and round without a jump.</p>
+        <div class="motion">
+          <div class="box" id="reel"><dollop-mascot id="actor" follow="off"></dollop-mascot></div>
+          <div class="side">
+            <div>
+              <span class="label">What it does</span>
+              <div class="chips" id="acts" role="group" aria-label="What it does"></div>
+            </div>
+            <div class="pair">
+              <div>
+                <span class="label">Background</span>
+                <div class="seg" id="behind" role="group" aria-label="Background of the file">
+                  <button data-behind="">None</button><button data-behind="white">White</button
+                  ><button data-behind="brand">Brand</button>
+                </div>
+              </div>
+              <div>
+                <span class="label">Size</span>
+                <div class="seg" id="size" role="group" aria-label="Size of the file">
+                  <button data-size="240">240</button><button data-size="480">480</button
+                  ><button data-size="960">960</button>
+                </div>
+              </div>
+            </div>
+            <ul class="formats" id="formats"></ul>
+            <p class="note" id="made" role="status"></p>
+          </div>
+        </div>
+      </section>
+      <section class="use" style="padding-bottom: 5rem">
+        <h2 id="site" tabindex="-1">Put it on your site</h2>
+        <p>Paste this where the mascot should appear, then tell it what happened.</p>
+        <pre id="code"></pre>
+        <div class="row" style="margin: 0.8rem 0 1.6rem">
+          <button class="btn" id="copy">Copy code</button
+          ><label class="note"><input type="checkbox" id="corner" /> Pin it to the corner of the page</label>
+        </div>
+        <pre>
+const mascot = document.querySelector("dollop-mascot");
+mascot.play("cheer");                 // wave, cheer, nod, no, wow: once
+mascot.play("think");                 // idle, think, talk, happy, sad, sleep, shy: until you change it
+mascot.lookAt(emailField);            // watch something on the page</pre>
+        <p class="note" id="local" style="margin-top: 0.8rem" hidden>
+          This copy of Dollop is running from a folder, so the code above only works on this computer. Put mascot.js on
+          your own site and change the address in the first line.
+        </p>
+      </section>
+    </main>
+    <footer>
+      <span>Made with Dollop</span><a href="https://github.com/mannwp/dollop">Docs and source</a
+      ><span>Free to use, MIT licence</span>
+    </footer>
+    <script src="mascot.js"></script>
+    <script src="export.js"></script>
+    <script src="site.js"></script>
+    <script>
+      let { spec, mode } = fromHash(location.hash),
+        back = "grey";
+      const it = $("#it"),
+        cap = (s) => s[0].toUpperCase() + s.slice(1);
+      const say = (t) => {
+          $("#say").textContent = t;
+          clearTimeout(say.t);
+          say.t = setTimeout(() => ($("#say").textContent = ""), 4000);
+        },
+        file = () =>
+          label(spec)
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-") || "mascot";
+      const save = (blob, name) => {
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = name;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+        },
+        saveSvg = (s, name) => save(new Blob([s], { type: "image/svg+xml" }), name);
+      function savePng(text, size, name) {
+        const i = new Image();
+        i.onload = () => {
+          const c = document.createElement("canvas");
+          c.width = c.height = size;
+          c.getContext("2d").drawImage(i, 0, 0, size, size);
+          c.toBlob((b) => save(b, name));
+        };
+        i.src = "data:image/svg+xml," + encodeURIComponent(text);
+      }
+      function save3d() {
+        if (!Dollop.stage.start()) return say("This browser has no WebGL 2, so the 3D picture can't be made here.");
+        const b = Dollop.build(spec),
+          c = document.createElement("canvas");
+        c.width = c.height = 2048;
+        Dollop.stage.draw(
+          c.getContext("2d"),
+          Dollop.stage.mesh(b, 240),
+          b,
+          Dollop.actor().step(0, null, true),
+          undefined,
+          0,
+        );
+        c.toBlob((x) => save(x, file() + "-3d.png"));
+      }
+      function model(kind) {
+        try {
+          save(DollopExport[kind](spec), `${file()}.${kind}`);
+        } catch (e) {
+          say(e.message);
+        }
+      }
+      // Moving pictures: name, what it is for, how it is made, and whether it is flat whatever the style.
+      const FORMATS = [
+        ["GIF", "Chat and email", (o) => DollopExport.gif(spec, o)],
+        ["PNG", "Moving, with clean see-through edges", (o) => DollopExport.apng(spec, o)],
+        [
+          "MP4",
+          "Posts and slides, always on a background",
+          (o) => DollopExport.video(spec, { ...o, back: o.back || "#ffffff" }),
+        ],
+        [
+          "SVG",
+          "Websites, sharp at any size",
+          (o) => new Blob([DollopExport.animatedSvg(spec, { ...o, size: 0 })], { type: "image/svg+xml" }),
+          true,
+        ],
+        [
+          "Lottie",
+          "iOS and Android apps",
+          (o) => new Blob([JSON.stringify(DollopExport.lottie(spec, o))], { type: "application/json" }),
+          true,
+        ],
+      ];
+      const motion = { mood: "wave", behind: "", size: 480 },
+        actor = $("#actor"),
+        behind = () => ({ white: "#ffffff", brand: spec.color })[motion.behind];
+      const colour = colourField((c) => {
+        spec = { ...spec, color: c };
+        show();
+      });
+      let making = false;
+      function act() {
+        actor.spec = spec;
+        actor.setAttribute("mode", mode);
+        for (const k of ["on", "shadow"]) actor.removeAttribute(k);
+        if (behind()) actor.setAttribute("on", behind());
+        else actor.setAttribute("shadow", "off"); // a see-through file has none either
+        $("#reel").style.background = behind() || "";
+        $("#reel").classList.toggle("clear", !motion.behind);
+        for (const k of ["behind", "size"]) press($("#" + k), k, String(motion[k]));
+        press($("#acts"), "act", motion.mood);
+        $("#formats")
+          .querySelectorAll("small")
+          .forEach((s, i) => (s.textContent = FORMATS[i][1] + (FORMATS[i][3] && mode === "3d" ? ". Always flat" : "")));
+      }
+      async function make(name, how, button) {
+        if (making) return;
+        making = true;
+        const all = $("#formats").querySelectorAll("button"),
+          told = (t) => ($("#made").textContent = t);
+        all.forEach((b) => (b.disabled = true));
+        told(`Making the ${name}`);
+        try {
+          const blob = await how({
+              mood: motion.mood,
+              mode,
+              size: motion.size,
+              back: behind(),
+              progress: (k) => (button.textContent = `${Math.round(k * 100)}%`),
+            }),
+            end =
+              {
+                "image/gif": "gif",
+                "image/png": "png",
+                "image/svg+xml": "svg",
+                "application/json": "json",
+                "video/mp4": "mp4",
+              }[blob.type] || "webm";
+          save(blob, `${file()}-${motion.mood}.${end}`);
+          told(
+            `Saved, ${blob.size > 1e6 ? (blob.size / 1e6).toFixed(1) + " MB" : Math.ceil(blob.size / 1e3) + " KB"}.` +
+              (name === "MP4" && end === "webm" ? " This browser can't record MP4, so it is a WebM." : ""),
+          );
+        } catch (e) {
+          told(e.message);
+        }
+        button.textContent = name;
+        all.forEach((b) => (b.disabled = false));
+        making = false;
+      }
+      for (const m in Dollop.MOODS) {
+        const b = document.createElement("button");
+        b.dataset.act = m;
+        b.textContent = cap(m);
+        $("#acts").append(b);
+      }
+      for (const [name, , how] of FORMATS) {
+        const li = document.createElement("li"),
+          b = document.createElement("button");
+        b.textContent = name;
+        b.className = "btn plain";
+        b.setAttribute("aria-label", `Download ${name}`);
+        b.onclick = () => make(name, how, b);
+        li.append(b, document.createElement("small"));
+        $("#formats").append(li);
+      }
+      $("#acts").onclick = (e) => {
+        if (!e.target.dataset.act) return;
+        motion.mood = e.target.dataset.act;
+        actor.play("idle");
+        actor.play(motion.mood);
+        act();
+      };
+      for (const k of ["behind", "size"])
+        $("#" + k).onclick = (e) => {
+          if (!(k in e.target.dataset)) return;
+          motion[k] = k === "size" ? +e.target.dataset.size : e.target.dataset[k];
+          act();
+        };
+      function sheet() {
+        const svg = (o, s = spec) => Dollop.svg(s, o),
+          items = [
+            [
+              "Full figure",
+              "#ffffff",
+              svg({}),
+              [
+                ["SVG", () => saveSvg(svg({}), file() + ".svg")],
+                ["PNG", () => savePng(svg({ size: 2048 }), 2048, file() + ".png")],
+                [
+                  "Copy",
+                  async (e) => {
+                    const b = e.target;
+                    try {
+                      await navigator.clipboard.writeText(svg({}));
+                      b.textContent = "Copied";
+                    } catch {
+                      b.textContent = "Not allowed";
+                    }
+                    setTimeout(() => (b.textContent = "Copy"), 2000);
+                  },
+                  "Copy the full figure as SVG",
+                ],
+              ],
+            ],
+            [
+              "3D",
+              "#f3f4f6",
+              `<dollop-mascot style="width:72%;height:72%" mode="3d" follow="off"></dollop-mascot>`,
+              [
+                ["PNG", save3d],
+                ["GLB", () => model("glb")],
+                ["STL", () => model("stl")],
+              ],
+            ],
+            [
+              "Avatar",
+              spec.color,
+              svg({ crop: "head", on: spec.color }, onBrand(spec)),
+              [
+                ["SVG", () => saveSvg(svg({ crop: "head", back: spec.color }, onBrand(spec)), file() + "-avatar.svg")],
+                [
+                  "PNG",
+                  () =>
+                    savePng(
+                      svg({ crop: "head", back: spec.color, size: 1024 }, onBrand(spec)),
+                      1024,
+                      file() + "-avatar.png",
+                    ),
+                ],
+              ],
+            ],
+            [
+              "One colour",
+              "#ffffff",
+              svg({ one: "#15171c" }),
+              [["SVG", () => saveSvg(svg({ one: "#15171c" }), file() + "-one-colour.svg")]],
+            ],
+            [
+              "Small",
+              "#ffffff",
+              [64, 32, 16]
+                .map((n) => svg({ crop: "head", size: n }).replace("<svg", `<svg style="width:${n}px;height:${n}px"`))
+                .join(""),
+              [["Icon", () => savePng(svg({ crop: "head", size: 64 }), 64, file() + "-icon.png")]],
+            ],
+          ];
+        $("#sheet").replaceChildren(
+          ...items.map(([t, bg, html, links]) => {
+            const f = document.createElement("figure"),
+              b = document.createElement("div"),
+              c = document.createElement("figcaption"),
+              l = document.createElement("span");
+            b.className = "box" + (t === "Small" ? " small" : "");
+            b.style.cssText = `background:${bg};${bg === "#ffffff" ? "box-shadow:inset 0 0 0 1px var(--line)" : ""}`;
+            if (t === "Small") b.style.alignItems = "center";
+            b.innerHTML = html;
+            const m = b.querySelector("dollop-mascot");
+            if (m) m.spec = spec;
+            c.append(t, l);
+            links.forEach(([n, go, does], i) => {
+              const x = document.createElement("button");
+              x.textContent = n;
+              x.setAttribute("aria-label", does || `Download ${t.toLowerCase()}, ${n}`);
+              x.onclick = go;
+              if (i) l.append(" ");
+              l.append(x);
+            });
+            f.append(b, c);
+            return f;
+          }),
+        );
+      }
+      function code() {
+        const a = [
+          ["character", spec.character],
+          ["color", spec.color],
+          ["look", spec.look === "solid" ? "" : spec.look],
+          ["eyes", spec.eyes === "oval" ? "" : spec.eyes],
+          ["extra", spec.extra === "none" ? "" : spec.extra],
+          ["name", spec.name],
+          ["parts", spec.parts],
+          ["mode", mode === "3d" ? "3d" : ""],
+        ]
+          .filter((x) => x[1])
+          .map(([k, v]) => ` ${k}="${v}"`)
+          .join("");
+        $("#code").textContent =
+          `<script src="${new URL("mascot.js", location.href.split("#")[0]).href}"><\/script>\n<dollop-mascot${a}${$("#corner").checked ? " corner" : ""}></dollop-mascot>`;
+      }
+      function show(files = true) {
+        spec = Dollop.clean(spec);
+        paint(spec.color);
+        it.spec = spec;
+        it.setAttribute("mode", mode);
+        it.setAttribute("on", { grey: "#f3f4f6", white: "#ffffff", brand: spec.color, dark: "#15171c" }[back]);
+        const h = toHash(spec, mode);
+        history.replaceState(null, "", h);
+        press($("#mode"), "mode", mode);
+        for (const k of ["look", "eyes", "extra"]) press($("#" + k), "v", spec[k]);
+        press($("#back"), "back", back);
+        $("#stage").dataset.back = back;
+        colour(spec.color);
+        if ($("#name") !== document.activeElement) $("#name").value = label(spec);
+        document.title = label(spec) + ": Dollop";
+        $("#heading").textContent = label(spec);
+        $("#edit").hidden = spec.character !== "own";
+        $("#edit").href = "build.html" + h;
+        $("#keep").textContent = kept().includes(h) ? "Kept" : "Keep";
+        code();
+        act();
+        if (files) sheet();
+      }
+      for (const [k, l] of [
+        ["look", Dollop.LOOKS],
+        ["eyes", Dollop.EYES],
+        ["extra", Dollop.EXTRAS],
+      ]) {
+        for (const v of l) {
+          if (v === "scarf" && !Dollop.build(spec).d.neck) continue;
+          const b = document.createElement("button");
+          b.dataset.v = v;
+          b.textContent = v === "none" ? "Nothing" : cap(v);
+          $("#" + k).append(b);
+        }
+        $("#" + k).onclick = (e) => {
+          if (e.target.dataset.v) {
+            spec = { ...spec, [k]: e.target.dataset.v };
+            show();
+          }
+        };
+      }
+      for (const m in Dollop.MOODS) {
+        const b = document.createElement("button");
+        b.dataset.m = m;
+        b.textContent = cap(m);
+        $("#moods").append(b);
+      }
+      const mood = () => press($("#moods"), "m", it.mood);
+      $("#moods").onclick = (e) => {
+        if (e.target.dataset.m) {
+          it.play(e.target.dataset.m);
+          mood();
+        }
+      };
+      $("#mode").onclick = (e) => {
+        if (e.target.dataset.mode) {
+          mode = e.target.dataset.mode;
+          show();
+        }
+      };
+      $("#back").onclick = (e) => {
+        if (e.target.dataset.back) {
+          back = e.target.dataset.back;
+          show(false);
+        }
+      };
+      for (const [go, to] of [
+        ["#tofiles", "#files"],
+        ["#tocode", "#site"],
+      ])
+        $(go).onclick = () => {
+          $(to).scrollIntoView({ block: "start" });
+          $(to).focus({ preventScroll: true });
+        };
+      $("#name").oninput = (e) => {
+        const v = e.target.value.trim();
+        spec = { ...spec, name: v === Dollop.CAST[spec.character].label ? "" : v };
+        show(false);
+      };
+      $("#name").onblur = () => show();
+      $("#keep").onclick = () => {
+        const on = keep(toHash(spec, mode));
+        show(false);
+        say(on ? "Kept on this device." : "Removed.");
+        it.play(on ? "cheer" : "nod");
+      };
+      $("#corner").onchange = code;
+      $("#copy").onclick = async () => {
+        try {
+          await navigator.clipboard.writeText($("#code").textContent);
+          $("#copy").textContent = "Copied";
+          setTimeout(() => ($("#copy").textContent = "Copy code"), 2000);
+          it.play("cheer");
+        } catch {
+          getSelection().selectAllChildren($("#code"));
+        }
+      };
+      $("#local").hidden = location.protocol !== "file:";
+      show();
+      mood();
+      setTimeout(() => it.play("wave"), 400);
+      addEventListener("hashchange", () => {
+        const x = fromHash(location.hash);
+        if (x.given) {
+          ({ spec, mode } = x);
+          show();
+        }
+      });
+    </script>
+  </body>
+</html>

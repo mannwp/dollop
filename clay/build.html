@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Build: Dollop</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<!-- Agents: everything here can be done with text. Call dollop.run("add horn at top curl 2") and read what comes back.
+     dollop.help() lists the commands, dollop.look("front") returns a picture. See AGENTS.md. -->
+<body>
+<canvas id="stage" aria-label="Your model. Drag the background to look around."></canvas>
+<button id="aim" hidden aria-label="Drag to tilt and stretch this part"></button>
+
+<header>
+  <h1><a href="index.html"><img src="icon.png" alt="" width="40" height="40">Dollop</a></h1>
+  <nav aria-label="Model">
+    <a href="explore.html">Explore</a>
+    <button id="undo">Undo</button>
+    <button id="redo">Redo</button>
+    <button id="surprise">Surprise me</button>
+    <button id="fresh">Start fresh</button>
+    <button id="type" aria-expanded="false" aria-controls="commands">Type commands</button>
+    <details id="save"><summary>Save</summary><div>
+      <button id="link">Copy link</button>
+      <button id="web">Put it on a website</button>
+      <button id="png">Picture (PNG)</button>
+      <button id="glb">3D model (GLB)</button>
+      <button id="stl">3D print (STL)</button>
+    </div></details>
+  </nav>
+</header>
+
+<button id="lookToggle" aria-expanded="false" aria-controls="looks">Colours</button>
+<section id="looks" aria-label="Colours and light">
+  <fieldset id="palette"><legend>Palette</legend></fieldset>
+  <fieldset id="mood"><legend>Light</legend></fieldset>
+  <fieldset id="finish"><legend>Finish</legend></fieldset>
+</section>
+
+<section id="part" aria-label="Selected part" hidden></section>
+
+<section id="commands" aria-label="Commands" hidden>
+  <label for="script">Commands, one per line</label>
+  <textarea id="script" rows="5" spellcheck="false" autocapitalize="off" placeholder="add horn at top side curl 2 lean back"></textarea>
+  <div><button id="run">Run</button> <button id="help">Help</button></div>
+  <pre id="answer" role="log" tabindex="0"></pre>
+</section>
+
+<footer>
+  <p id="hint" role="status"></p>
+  <div id="tray" role="toolbar" aria-label="Shapes"></div>
+</footer>
+<script src="core.js"></script>
+<script src="render.js"></script>
+<script src="mascots.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

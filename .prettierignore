@@ -1,0 +1,5 @@
+clay/
+package.json
+*.d.ts
+*.md
+public/

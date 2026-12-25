@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Explore mascots: Dollop</title>
+    <meta
+      name="description"
+      content="Search 72 mascots by character or by what you do, see them all in your brand colour, flat or in 3D, and keep the ones you like."
+    />
+    <link rel="icon" href="icon.svg" />
+    <link rel="stylesheet" href="site.css" />
+  </head>
+  <body>
+    <svg hidden>
+      <symbol id="i-find" viewBox="0 0 20 20">
+        <circle cx="8.75" cy="8.75" r="5.75" />
+        <path d="M13 13l4.25 4.25" />
+      </symbol>
+      <symbol id="i-x" viewBox="0 0 20 20"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9" /></symbol>
+      <symbol id="i-down" viewBox="0 0 20 20"><path d="M5.5 8l4.5 4.5L14.5 8" /></symbol>
+      <symbol id="i-keep" viewBox="0 0 20 20"><path d="M5.25 3.5h9.5v13L10 13l-4.75 3.5z" /></symbol>
+    </svg>
+    <header class="top">
+      <a class="brand" href="index.html" aria-label="Dollop, home"><img src="icon.svg" alt="" />ollop</a
+      ><a href="explore.html" id="all">Explore</a><a href="build.html">Build</a
+      ><a href="#kept=1" id="kept">Kept <span class="count" id="many"></span></a>
+    </header>
+    <main>
+      <h1 class="head" id="title" tabindex="-1">Find your mascot</h1>
+      <div class="bar" id="bar">
+        <div class="find">
+          <svg class="i"><use href="#i-find" /></svg
+          ><input
+            type="text"
+            id="about"
+            role="searchbox"
+            maxlength="80"
+            aria-label="Search by character, or by what you do"
+            placeholder="Owl, coffee shop, banking"
+            autocomplete="off"
+            spellcheck="false"
+            enterkeyhint="search"
+          /><kbd id="slash">/</kbd
+          ><button id="clear" aria-label="Clear search">
+            <svg class="i"><use href="#i-x" /></svg>
+          </button>
+        </div>
+        <details class="pick" id="pick">
+          <summary aria-label="Colour">
+            <span class="dots" id="now"></span><span class="t" id="nowname">Own colours</span
+            ><svg class="i"><use href="#i-down" /></svg>
+          </summary>
+          <div class="panel">
+            <button class="own" id="own">
+              <span class="dots"
+                ><i style="background: #ee4f24"></i><i style="background: #f5b81c"></i
+                ><i style="background: #2f6bea"></i></span
+              >Each in its own colour
+            </button>
+            <div class="swatches" id="swatches" role="group" aria-label="One colour for all"></div>
+            <label class="custom"
+              ><input type="color" id="color" aria-label="Pick any colour" /><input
+                type="text"
+                id="hex"
+                maxlength="7"
+                aria-label="Your brand colour as a hex code"
+                placeholder="#0f766e"
+                spellcheck="false"
+                autocomplete="off"
+            /></label>
+            <div class="seg" id="look" role="group" aria-label="Colouring">
+              <button data-look="">Mixed</button><button data-look="solid">Solid</button
+              ><button data-look="light">Light</button><button data-look="dark">Dark</button>
+            </div>
+          </div>
+        </details>
+        <div class="seg" id="mode" role="group" aria-label="Style">
+          <button data-mode="flat">Flat</button><button data-mode="3d">3D</button>
+        </div>
+      </div>
+      <div class="kinds" id="kinds">
+        <div role="group" aria-label="Kind" id="tabs"></div>
+        <p id="say" role="status"></p>
+      </div>
+      <p class="undo" id="undo" role="status"></p>
+      <div class="share" id="share" hidden>
+        <button class="btn" id="sharego"></button><span class="note" id="shared" role="status"></span>
+      </div>
+      <ul class="grid" id="grid"></ul>
+      <div class="none" id="none" hidden>
+        <dollop-mascot character="dollop" color="#d92d62" mode="3d" mood="sad" name="Dollop"></dollop-mascot>
+        <h2 id="nonetitle"></h2>
+        <p id="nonetext"></p>
+        <div class="chips" id="tries"></div>
+        <a class="btn" id="ownlink" href="build.html">Build your own</a>
+      </div>
+    </main>
+    <footer>
+      <span>Made with Dollop</span><a href="https://github.com/mannwp/dollop">Docs and source</a
+      ><span>Free to use, MIT licence</span>
+    </footer>
+    <script src="mascot.js"></script>
+    <script src="site.js"></script>
+    <script>
+      const KINDS = [
+          ["", "All"],
+          ["animal", "Animals"],
+          ["thing", "Things"],
+          ["nature", "Nature"],
+          ["food", "Food"],
+          ["shape", "Shapes"],
+        ],
+        SWATCHES = [
+          "#dc2f3c",
+          "#f2762e",
+          "#f5b81c",
+          "#57a639",
+          "#0f8f83",
+          "#1f9bd8",
+          "#2f5bff",
+          "#7a4fd6",
+          "#c8387a",
+          "#f27ba5",
+          "#9a5f3a",
+          "#3b4a6b",
+        ],
+        cards = new Map(),
+        chosen = {};
+      let state,
+        timer = 0;
+
+      // The order for browsing: neighbours differ in kind and in colour.
+      const ORDER = (() => {
+        const left = Object.keys(Dollop.CAST).filter((k) => !Dollop.CAST[k].hidden),
+          out = [],
+          hue = (k) => Dollop.lch(Dollop.CAST[k].color)[2],
+          apart = (a, b) => Math.abs(Math.atan2(Math.sin(hue(a) - hue(b)), Math.cos(hue(a) - hue(b)))),
+          many = (k) => left.filter((x) => Dollop.CAST[x].kind === Dollop.CAST[k].kind).length;
+        while (left.length) {
+          const last = out.slice(-6),
+            cost = (k) =>
+              last.reduce(
+                (t, x, i) =>
+                  t +
+                  (apart(k, x) < 0.55 ? i + 1 : 0) +
+                  (Dollop.CAST[k].kind === Dollop.CAST[x].kind ? (i + 1) * 0.35 : 0),
+                0,
+              ) -
+              many(k) * 0.12,
+            next = left.reduce((a, b) => (cost(b) < cost(a) ? b : a));
+          out.push(...left.splice(left.indexOf(next), 1));
+        }
+        return out;
+      })();
+      const mixed = (k) => {
+        return ORDER.indexOf(k) % 7 === 3 ? "light" : "solid";
+      };
+      const backs = {
+        solid: (c, h) => Dollop.hex(0.95, Math.min(c, 0.03), h),
+        light: (c, h) => Dollop.hex(0.36, Math.min(c, 0.08), h),
+        dark: (c, h) => Dollop.hex(0.87, Math.min(c, 0.07), h),
+      };
+
+      function card() {
+        const li = document.createElement("li"),
+          a = document.createElement("a"),
+          m = document.createElement("dollop-mascot"),
+          k = document.createElement("button"),
+          meta = document.createElement("div"),
+          n = document.createElement("b"),
+          why = document.createElement("span"),
+          looks = document.createElement("div");
+        for (const x of ["still", "follow"]) m.setAttribute(x, "off");
+        a.append(m);
+        k.className = "keep";
+        k.innerHTML = '<svg class="i"><use href="#i-keep"/></svg>';
+        meta.className = "meta";
+        looks.className = "looks";
+        looks.setAttribute("role", "group");
+        looks.setAttribute("aria-label", "Colouring");
+        meta.append(n, why, looks);
+        li.append(a, k, meta);
+        const buttons = Dollop.LOOKS.map((l) => {
+          const b = document.createElement("button");
+          b.onclick = () => {
+            chosen[spec.character] = l;
+            set({ ...spec, look: l }, mode, why.textContent);
+            m.play("nod");
+          };
+          looks.append(b);
+          return b;
+        });
+        let spec, mode, h;
+        const mark = () => {
+          const on = kept().includes(h);
+          k.setAttribute("aria-pressed", on);
+          k.setAttribute("aria-label", `Keep ${label(spec)}`);
+          k.title = on ? "Kept" : "Keep";
+        };
+        a.onpointerenter = a.onfocus = () => m.play("wave");
+        k.onclick = () => {
+          const was = kept(),
+            on = keep(h);
+          many();
+          if (state.kept) {
+            show();
+            if (!on && !state.set.length) undo(was, label(spec));
+            return;
+          }
+          mark();
+          m.play(on ? "cheer" : "no");
+        };
+        function set(s, how, reason = "") {
+          spec = s;
+          mode = how;
+          h = toHash(s, how);
+          const [, c, hue] = Dollop.lch(s.color),
+            bg = backs[s.look](c, hue);
+          li.style.setProperty("--bg", bg);
+          li.classList.toggle("deep", s.look === "light");
+          a.href = "view.html" + h;
+          a.setAttribute("aria-label", label(s));
+          m.spec = s;
+          m.setAttribute("on", bg);
+          m.setAttribute("mode", how);
+          n.textContent = label(s);
+          why.textContent = reason;
+          Dollop.LOOKS.forEach((l, i) => {
+            const b = buttons[i],
+              T = Dollop.tones(s.color, l);
+            b.style.setProperty("--c", T.a);
+            b.setAttribute("aria-pressed", l === s.look);
+            b.setAttribute("aria-label", l);
+            b.title = l[0].toUpperCase() + l.slice(1);
+          });
+          mark();
+        }
+        return { li, set };
+      }
+      let yours = null;
+      function build() {
+        const li = document.createElement("li"),
+          a = document.createElement("a"),
+          t = document.createElement("div");
+        li.className = "yours-tile";
+        a.href = "build.html";
+        a.innerHTML = "<b>Didn't like any?</b><span>Build your own</span>";
+        li.append(a, t);
+        const [m] = changing(t, 1);
+        return { li, m };
+      }
+      const many = () => {
+        const n = kept().length;
+        $("#many").textContent = n || "";
+      };
+
+      function show() {
+        const { hits, color } = Dollop.search(state.about),
+          typed = state.about.trim(),
+          one = state.color || color,
+          found =
+            typed && hits.some((h) => h.score)
+              ? hits
+              : ORDER.slice(0, hits.length).map((character) => ({ character, why: "" })),
+          list = found.filter((h) => !state.kind || Dollop.CAST[h.character].kind === state.kind);
+        let items;
+        if (state.kept)
+          items = (state.set.length ? state.set : kept()).map((h) => {
+            const x = fromHash(h),
+              c = cards.get(h) || card();
+            cards.set(h, c);
+            c.set(x.spec, x.mode);
+            return c.li;
+          });
+        else
+          items = list.map(({ character, why }) => {
+            const c = cards.get(character) || card();
+            cards.set(character, c);
+            c.set(
+              Dollop.clean({
+                character,
+                color: one || Dollop.CAST[character].color,
+                look: state.look || chosen[character] || mixed(character),
+              }),
+              state.mode,
+              why && `Good for ${why}`,
+            );
+            return c.li;
+          });
+        if (!state.kept && items.length) {
+          yours ||= build();
+          yours.m.setAttribute("mode", state.mode);
+          items.splice(typed || state.kind ? items.length : 9, 0, yours.li);
+        }
+        const grid = $("#grid"),
+          was = [...grid.children];
+        if (was.length !== items.length || was.some((x, i) => x !== items[i])) grid.replaceChildren(...items);
+        grid.classList.toggle("saved", state.kept);
+
+        $("#title").textContent = state.set.length ? "Shared with you" : state.kept ? "Kept" : "Find your mascot";
+        $("#share").hidden = !state.kept || !items.length;
+        $("#sharego").textContent = state.set.length ? "Keep all" : "Copy link to all";
+        for (const x of [$("#bar"), $("#kinds")]) x.hidden = state.kept;
+        for (const [k, on] of [
+          ["#all", !state.kept],
+          ["#kept", state.kept && !state.set.length],
+        ])
+          on ? $(k).setAttribute("aria-current", "page") : $(k).removeAttribute("aria-current");
+        many();
+        $("#tabs").replaceChildren(
+          ...KINDS.map(([k, t]) => {
+            const n = found.filter((h) => !k || Dollop.CAST[h.character].kind === k).length,
+              b = tabs[k] || (tabs[k] = document.createElement("button"));
+            b.innerHTML = `${t} <span>${n}</span>`;
+            b.disabled = !n && k !== state.kind;
+            b.setAttribute("aria-pressed", k === state.kind);
+            b.onclick = () => {
+              state.kind = k;
+              save();
+            };
+            return b;
+          }),
+        );
+        $("#say").textContent =
+          !typed || !items.length ? "" : `${list.length} ${list.length === 1 ? "match" : "matches"}`;
+        $("#clear").hidden = !state.about;
+        $("#slash").hidden = !!state.about;
+        $("#none").hidden = items.length > 0;
+        $("#ownlink").hidden = state.kept;
+        $("#nonetitle").textContent = state.kept ? "Nothing kept yet" : `Nothing for “${typed}”`;
+        $("#nonetext").textContent = state.kept
+          ? "Press the bookmark on a mascot and it will be here next time, on this device."
+          : "Try an animal, an object, or the kind of work you do.";
+        const tries = state.kept
+          ? [["Explore mascots", ""]]
+          : ["Coffee", "Finance", "Travel", "Kids", "Robot"].map((t) => [t, t]);
+        $("#tries").replaceChildren(
+          ...tries.map(([t, q]) => {
+            const b = document.createElement("button");
+            b.textContent = t;
+            b.onclick = () => {
+              state = { ...state, about: q, kind: "", kept: false, set: [] };
+              $("#about").value = q;
+              save();
+            };
+            return b;
+          }),
+        );
+
+        press($("#mode"), "mode", state.mode);
+        press($("#look"), "look", state.look);
+        if ($("#about") !== document.activeElement) $("#about").value = state.about;
+        if ($("#hex") !== document.activeElement) $("#hex").value = state.color;
+        $("#color").value = state.color || "#2f5bff";
+        $("#own").setAttribute("aria-pressed", !state.color);
+        $("#swatches")
+          .querySelectorAll("button")
+          .forEach((b) => b.setAttribute("aria-pressed", b.dataset.c === state.color));
+        $("#now").innerHTML = (state.color ? [state.color] : ["#ee4f24", "#f5b81c", "#2f6bea"])
+          .map((c) => `<i style="background:${c}"></i>`)
+          .join("");
+        $("#nowname").textContent = state.color ? state.color : "Own colours";
+      }
+      const tabs = {};
+      // Taking one off the Kept page can be a slip, so it can come back, to the same place.
+      function undo(was, name) {
+        const b = document.createElement("button");
+        b.textContent = "Undo";
+        b.onclick = () => {
+          store(was);
+          $("#undo").textContent = "";
+          show();
+          $("#title").focus();
+        };
+        $("#undo").replaceChildren(`${name} removed. `, b);
+        b.focus();
+      }
+      function save() {
+        const q = new URLSearchParams();
+        if (state.kept) q.set("kept", 1);
+        for (const k of ["about", "kind", "look"]) if (state[k]) q.set(k, state[k]);
+        if (state.color) q.set("color", state.color.slice(1));
+        if (state.mode === "3d") q.set("mode", "3d");
+        history.replaceState(null, "", "#" + q);
+        show();
+      }
+      function read() {
+        const { q, spec, mode } = fromHash(location.hash),
+          one = (k, l) => (l.includes(q.get(k)) ? q.get(k) : "");
+        state = {
+          about: (q.get("about") || "").slice(0, 80),
+          color: q.has("color") ? spec.color : "",
+          mode,
+          look: one("look", Dollop.LOOKS),
+          kind: one(
+            "kind",
+            KINDS.map((x) => x[0]),
+          ),
+          kept: q.has("kept") || q.has("m"),
+          set: [...new Set(q.getAll("m").slice(0, MOST))].map((h) => {
+            const x = fromHash(h);
+            return toHash(x.spec, x.mode);
+          }), // mascots somebody sent, each one whole
+        };
+        $("#shared").textContent = $("#undo").textContent = "";
+        show();
+      }
+
+      $("#sharego").onclick = async () => {
+        const tell = (t) => ($("#shared").textContent = t);
+        if (!state.set.length) {
+          const link = location.href.split("#")[0] + "#" + new URLSearchParams(kept().map((h) => ["m", h.slice(1)]));
+          try {
+            await navigator.clipboard.writeText(link);
+            tell("Copied. Open it on another device, or send it to someone.");
+          } catch {
+            prompt("Copy this link", link);
+          }
+          return;
+        }
+        const have = kept(),
+          fresh = state.set.filter((h) => !have.includes(h)),
+          room = fresh.slice(0, MOST - have.length); // never push out what is already kept
+        [...room].reverse().forEach(keep);
+        show();
+        tell(
+          kept().length < have.length + room.length
+            ? "This browser isn't letting pages save anything."
+            : fresh.length > room.length
+              ? `Kept ${room.length}. There is only room for ${MOST}.`
+              : room.length
+                ? `Kept ${room.length} on this device.`
+                : "You already have all of these.",
+        );
+      };
+      $("#swatches").append(
+        ...SWATCHES.map((c) => {
+          const b = document.createElement("button");
+          b.dataset.c = c;
+          b.style.setProperty("--c", c);
+          b.setAttribute("aria-label", c);
+          b.onclick = () => {
+            state.color = c;
+            save();
+          };
+          return b;
+        }),
+      );
+      const top_ = () => {
+        if (scrollY > $("#kinds").offsetTop - 90) scrollTo({ top: $("#bar").offsetTop, behavior: "instant" });
+      };
+      $("#about").oninput = (e) => {
+        state.about = e.target.value;
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          top_();
+          save();
+        }, 90);
+      };
+      $("#about").onkeydown = (e) => {
+        if (e.key === "Escape" && state.about) {
+          e.preventDefault();
+          $("#clear").click();
+        }
+      };
+      $("#clear").onclick = () => {
+        clearTimeout(timer);
+        state.about = $("#about").value = "";
+        save();
+        $("#about").focus();
+      };
+      $("#own").onclick = () => {
+        state.color = "";
+        save();
+      };
+      $("#color").oninput = (e) => {
+        state.color = e.target.value;
+        clearTimeout(timer);
+        timer = setTimeout(save, 60);
+      };
+      $("#hex").oninput = (e) => {
+        const v = Dollop.color(e.target.value);
+        if (v) {
+          state.color = v;
+          save();
+        }
+      };
+      $("#mode").onclick = (e) => {
+        if (e.target.dataset.mode) {
+          state.mode = e.target.dataset.mode;
+          save();
+        }
+      };
+      $("#look").onclick = (e) => {
+        if ("look" in e.target.dataset) {
+          state.look = e.target.dataset.look;
+          for (const k in chosen) delete chosen[k];
+          save();
+        }
+      };
+      $("#all").onclick = (e) => {
+        if (state.kept) {
+          e.preventDefault();
+          location.hash = "";
+        }
+      };
+      addEventListener("pointerdown", (e) => {
+        if (!$("#pick").contains(e.target)) $("#pick").open = false;
+      });
+      addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && $("#pick").open) {
+          $("#pick").open = false;
+          $("#pick summary").focus();
+        } else if (e.key === "/" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName) && !state.kept) {
+          e.preventDefault();
+          $("#about").focus();
+        }
+      });
+      new IntersectionObserver(([e]) => $("#bar").classList.toggle("stuck", !e.isIntersecting), {
+        rootMargin: "0px 0px 9999px",
+      }).observe($("#title"));
+      if (innerWidth < 560) $("#about").placeholder = "Search";
+      addEventListener("hashchange", read);
+      read();
+    </script>
+  </body>
+</html>

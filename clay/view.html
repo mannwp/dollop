@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mascot: Dollop</title>
+<link rel="icon" href="icon.png">
+<script>if (window.top !== window || new URLSearchParams(location.search).has("bare")) document.documentElement.className = "bare";   // inside someone else's page: just the mascot</script>
+<link rel="stylesheet" href="mascots.css">
+</head>
+<body>
+<div class="view">
+<header class="top"><a class="brand" href="index.html"><img src="icon.png" alt="" width="40" height="40">Dollop</a><nav aria-label="Pages"><a class="link" href="explore.html">Explore</a><a class="link" href="explore.html#kept=1">Kept</a><a class="link" href="build.html">Build</a></nav></header>
+<main>
+  <div class="stage"><dollop-mascot id="it"></dollop-mascot><input id="name" type="text" maxlength="20" aria-label="Its name" spellcheck="false" autocomplete="off"></div>
+  <div class="side">
+    <section><h2>Moods</h2><div class="set" id="lasting"></div></section>
+    <section><h2>Reactions</h2><div class="set" id="once"></div></section>
+    <section><h2>Colour and finish</h2><div class="set"><input id="colour" type="color" aria-label="Brand colour"><span class="set" id="finish"></span></div></section>
+    <section><h2>Put it on a page</h2>
+      <div class="set" id="how"><button data-how="tag">Script tag</button><button data-how="frame">Iframe</button></div>
+      <div class="set" id="where"><button data-where="page">In the page</button><button data-where="corner">In the corner</button></div>
+      <textarea id="code" readonly aria-label="Code to paste" spellcheck="false"></textarea>
+      <button id="copy" class="solid">Copy code</button> <a class="link" id="demo">Try it on a sample page</a>
+      <p class="note" id="local" hidden>Dollop is running from a folder, so this code only works on this computer. Upload the folder to any web host and copy the code again from there.</p></section>
+    <section><h2>Keep going</h2><div class="set"><button id="keep">Keep</button><a class="link" id="edit">Change its shape</a><button id="png">Picture, no background</button></div></section>
+    <p id="say" role="status"></p>
+  </div>
+</main>
+</div>
+<script src="core.js"></script><script src="render.js"></script><script src="embed.js"></script>
+<script>
+const $ = (s) => document.querySelector(s), it = $("#it"), bare = document.documentElement.className === "bare", here = location.href.split(/[?#]/)[0], base = here.replace(/[^/]*$/, ""), asked = new URLSearchParams(location.search).get("mood");
+let C, model, how = "tag", where = "page";
+const cap = (s) => s[0].toUpperCase() + s.slice(1), kept = () => { try { return JSON.parse(localStorage.getItem("dollop-kept")) || []; } catch { return []; } };
+function press(box, key, now) { box.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset[key] === now)); }
+function play(mood) { it.play(mood); if (!bare) press($("#lasting"), "mood", it.mood); }
+function code() {
+  const text = C.pack(model), at = where === "corner";
+  $("#code").value = how === "tag" ? `<script src="${base}embed.js"><\/script>\n<dollop-mascot${at ? " corner" : ""} model="${text}"></dollop-mascot>` : `<iframe src="${here}#${text}" title="${cap(model.parts[0].name)}, our mascot" width="${at ? 160 : 260}" height="${at ? 160 : 260}" style="border:0;${at ? "position:fixed;right:12px;bottom:12px;" : ""}color-scheme:normal"></iframe>`;
+  press($("#how"), "how", how); press($("#where"), "where", where); $("#edit").href = "build.html#" + text; $("#demo").href = "example.html#" + text; const on = kept().includes(text); $("#keep").textContent = on ? "Kept" : "Keep"; $("#keep").setAttribute("aria-pressed", on);
+}
+function change(next) { // the address always holds the whole mascot
+  model = C.readable(C.clean(next)); const text = C.pack(model); it.model = text; if (bare) return; history.replaceState(null, "", "#" + text);
+  const T = C.palette(model.palette), bg = tint(), l = (h) => C.bright(C.rgb(h)) + 0.05, d = (a, b) => Math.max(a, b) / Math.min(a, b), s = document.documentElement.style; s.setProperty("--paper", bg); s.setProperty("--ink", d(l(T.tones[4]), l(bg)) > d(l(T.tones[3]), l(bg)) ? T.tones[4] : T.tones[3]);
+  $("#name").value = cap(model.parts[0].name); document.title = cap(model.parts[0].name) + ": Dollop"; $("#colour").value = T.tones[0]; press($("#finish"), "finish", model.finish); code();
+}
+const paint = () => (paint.stage ||= DollopStage(document.createElement("canvas"), C)), tint = () => { const s = paint(); return s ? s.css(s.room(model).bg) : C.palette(model.palette).bg; };
+const say = (t) => { $("#say").textContent = t; clearTimeout(say.t); say.t = setTimeout(() => ($("#say").textContent = ""), 5000); };
+
+DollopLive.ready().then((core) => {
+  C = core; const read = () => C.unpack(location.hash.slice(1));
+  if (bare) { const m = read(); if (m) change(m); if (asked && Object.hasOwn(DollopLive.moods, asked)) it.play(asked); it.onclick = () => it.play("wow"); it.style.cursor = "pointer"; addEventListener("message", (e) => { const m = e.data && e.data.dollop; if (typeof m === "string" && Object.hasOwn(DollopLive.moods, m)) it.play(m); }); return; }
+  for (const [m, once] of Object.entries(DollopLive.moods)) { const b = document.createElement("button"); b.textContent = cap(m); b.dataset.mood = m; b.onclick = () => play(m); (once ? $("#once") : $("#lasting")).append(b); }
+  for (const f of C.FINISHES) { const b = document.createElement("button"); b.textContent = cap(f); b.dataset.finish = f; b.onclick = () => change({ ...model, finish: f }); $("#finish").append(b); }
+  if (!read()) { location.replace("explore.html"); return; }
+  $("#name").onchange = (e) => { const p = structuredClone(model); p.parts[0].name = e.target.value; change(p); }; $("#colour").oninput = (e) => change({ ...model, palette: e.target.value });
+  $("#how").onclick = (e) => { if (e.target.dataset.how) { how = e.target.dataset.how; code(); } }; $("#where").onclick = (e) => { if (e.target.dataset.where) { where = e.target.dataset.where; code(); } };
+  $("#copy").onclick = async () => { try { await navigator.clipboard.writeText($("#code").value); say("Copied. Paste it into your page's HTML."); play("cheer"); } catch { $("#code").select(); say("Press Ctrl+C to copy the selected code."); } };
+  $("#keep").onclick = () => { const t = C.pack(model), l = kept(); try { localStorage.setItem("dollop-kept", JSON.stringify(l.includes(t) ? l.filter((x) => x !== t) : [t, ...l].slice(0, 200))); } catch {} code(); };
+  $("#png").onclick = async () => { const s = paint(), b = await DollopLive.build(model, 124); if (!s) return; s.canvas.width = s.canvas.height = 1600; const q = s.upload(b), f = s.framing(b.box); s.draw(q, s.room(model), DollopLive.frameLens(s, f, 1), { shadow: 1 }); const u = s.canvas.toDataURL("image/png"); s.drop(q); const a = document.createElement("a"); a.href = u; a.download = model.parts[0].name + ".png"; a.click(); };
+  $("#local").hidden = location.protocol !== "file:"; change(read()); press($("#lasting"), "mood", "idle"); it.addEventListener("ready", () => play("wave"), { once: true });
+  addEventListener("hashchange", () => { const m = read(); if (m) change(m); });
+});
+</script>
+</body>
+</html>

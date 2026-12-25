@@ -1,0 +1,26 @@
+{
+  "name": "dollop-mascot",
+  "version": "1.0.0",
+  "description": "Mascots for real products: 72 characters and a builder, flat or in 3D, coloured from one brand colour. One file, no dependencies.",
+  "keywords": ["mascot", "character", "avatar", "svg", "3d", "webgl", "custom-element", "web-component"],
+  "license": "MIT",
+  "author": "Mann Patel",
+  "homepage": "https://dollop.undimmed.dev",
+  "repository": { "type": "git", "url": "git+https://github.com/mannwp/dollop.git" },
+  "bugs": "https://github.com/mannwp/dollop/issues",
+  "main": "mascot.js",
+  "types": "mascot.d.ts",
+  "exports": {
+    ".": { "types": "./mascot.d.ts", "default": "./mascot.js" },
+    "./export": { "types": "./export.d.ts", "default": "./export.js" },
+    "./export.js": "./export.js",
+    "./react": { "types": "./react.d.ts" },
+    "./mascot.js": "./mascot.js",
+    "./package.json": "./package.json"
+  },
+  "files": ["mascot.js", "mascot.d.ts", "export.js", "export.d.ts", "react.d.ts"],
+  "scripts": {
+    "test": "node test.js",
+    "test:browser": "node test-browser.js"
+  }
+}

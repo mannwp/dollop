@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Dollop: the monkey test</title>
+<style>body{margin:0;background:#222;color:#eee;font:16px/1.5 sans-serif}p{margin:1rem;max-width:46rem}canvas{display:block;max-width:100%}</style></head>
+<body><p id="t"></p><canvas id="c"></canvas>
+<script src="core.js"></script><script src="render.js"></script><script src="mascots.js"></script>
+<script>
+// Models made by picking every setting blind. If one of these is ugly, a rule is missing.
+// monkey.html?kind=critter shows "Surprise me" instead. &from=1&n=40&cols=8
+// monkey.html?kind=mascot shows one of each kind of mascot; add &only=bird or &colour=ff5a36
+const q = new URLSearchParams(location.search), C = DollopCore(), kind = q.get("kind") || "monkey", only = q.get("only"), colour = q.get("colour"), from = +(q.get("from") || 1), n = +(q.get("n") || 40), cols = +(q.get("cols") || 8), s = 300;
+document.querySelector("#t").textContent = kind === "monkey" ? `Seeds ${from} to ${from + n - 1}. Every shape, size, colour and position was chosen at random.` : `${kind === "mascot" ? "Mascots" : "\"Surprise me\""}, seeds ${from} to ${from + n - 1}.`;
+const c = document.querySelector("#c"); c.width = cols * s; c.height = Math.ceil(n / cols) * s;
+c.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });   // so the sheet can be saved
+const S = DollopStage(c, C), M = DollopMascots(C); let mesh;
+for (let i = 0; i < n; i++) { const m = kind === "mascot" ? M.make({ seed: from + i, kind: only || Object.keys(M.KINDS)[i % Object.keys(M.KINDS).length], colour: colour && "#" + colour }) : C[kind](from + i), b = C.build(m, { res: 72, floor: 40, light: C.MOODS[m.mood].dir }); mesh = S.upload(b, mesh); const f = S.framing(b.box); S.draw(mesh, S.room(m), S.lens({ yaw: kind === "mascot" ? 0.3 : 0.55, pitch: kind === "mascot" ? 0.12 : 0.28, ...f }, 1), { view: [(i % cols) * s, c.height - (Math.floor(i / cols) + 1) * s, s, s] }); }
+document.title = "done";
+</script></body></html>
