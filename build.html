@@ -6,7 +6,7 @@
     <title>Build your own mascot: Dollop</title>
     <meta
       name="description"
-      content="Pull a body into shape, or draw one, then add ears, hats, arms and a face. Flat and 3D from the same drawing."
+      content="Turn your logo into a mascot, or pull a body into shape and add ears, hats, arms and a face. Flat and 3D from the same drawing."
     />
     <link rel="icon" href="icon.svg" />
     <link rel="stylesheet" href="site.css" />
@@ -18,6 +18,9 @@
       <symbol id="i-none" viewBox="0 0 20 20">
         <circle cx="10" cy="10" r="6.5" />
         <path d="M5.5 14.5l9-9" />
+      </symbol>
+      <symbol id="i-logo" viewBox="0 0 20 20">
+        <path d="M10 13V3.5M6 7.2l4-3.9 4 3.9M3.5 12.5v3a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5v-3" />
       </symbol>
       <symbol id="i-pen" viewBox="0 0 20 20"><path d="M3.5 16.5l1-4L13.5 3.5l3 3L7.5 15.5zM11.5 5.5l3 3" /></symbol>
     </svg>
@@ -51,6 +54,7 @@
           ><button class="btn plain" id="stop" hidden>Cancel drawing</button>
         </div>
         <p class="hint" id="hint" role="status"></p>
+        <input type="file" id="logo" accept="image/*,.svg" aria-label="Your logo" hidden />
       </section>
       <section class="parts" aria-label="Parts">
         <div class="tabs" id="rail" role="tablist" aria-orientation="vertical"></div>
@@ -69,6 +73,7 @@
       </section>
     </main>
     <script src="mascot.js"></script>
+    <script src="logo.js"></script>
     <script src="site.js"></script>
     <script>
       const it = $("#it"),
@@ -120,9 +125,10 @@
           bird: "Bird feet",
           line: "Straight",
           wear: "Wearing",
+          logo: "Your logo",
         },
         word = (v) => SAY[v] || cap(v);
-      const WORDS = { size: "Size", tilt: "Tilt", gap: "Spacing", pos: "Height" },
+      const WORDS = { size: "Size", tilt: "Tilt", gap: "Spacing", pos: "Height", side: "Sideways" },
         MORE = {
           pos: { eyes: "Height", mouth: "Distance from eyes", ears: "Round the head", arms: "Height", tail: "Height" },
         };
@@ -151,7 +157,9 @@
         view = [0, 0],
         step = 0,
         quiet = 0,
-        held = null;
+        held = null,
+        found = []; // what the last logo could become
+      const logoBody = () => q.logo && q.mark.type !== "logo";
 
       // ---------- state ----------
       function put(change, live) {
@@ -363,12 +371,43 @@
         const none = (v) => (v === "none" ? NONE : "");
         if (k === "shape")
           return [
+            ...(q.logo && found.length
+              ? [
+                  choices(
+                    "Your logo",
+                    found.map(({ name, mascot }) => {
+                      const { logo, mark } = Dollop.recipe(mascot.parts);
+                      return [
+                        name,
+                        q.logo === logo && q.mark.type === mark.type,
+                        { go: () => become(mascot) },
+                        look(mascot),
+                      ];
+                    }),
+                  ),
+                  head("Other bodies"),
+                ]
+              : []),
             choices("Shape", [
+              [
+                q.logo ? "Another logo" : "Your logo",
+                false,
+                { go: () => $("#logo").click() },
+                `<svg class="i"><use href="#i-logo"/></svg><span>${q.logo ? "New logo" : "Your logo"}</span>`,
+              ],
               ["Draw your own", false, { go: draw }, '<svg class="i"><use href="#i-pen"/></svg><span>Draw it</span>'],
-              ...Object.keys(Dollop.SHAPES).map((s) => [cap(s), q.shape === s, { parts: { shape: s } }]),
+              ...Object.keys(Dollop.SHAPES).map((s) => [
+                cap(s),
+                !logoBody() && q.shape === s,
+                { parts: { shape: s, ...(logoBody() && { logo: "" }) } },
+              ]),
             ]),
-            slider("Width", [60, 200, 150], () => spread()[0], stretching(0)),
-            slider("Height", [60, 200, 150], () => spread()[1], stretching(1)),
+            ...(logoBody()
+              ? []
+              : [
+                  slider("Width", [60, 200, 150], () => spread()[0], stretching(0)),
+                  slider("Height", [60, 200, 150], () => spread()[1], stretching(1)),
+                ]),
           ];
         if (k === "body")
           return [
@@ -439,28 +478,39 @@
         return [
           choices(
             word(k),
-            PARTS[k].types.map((type) => [
-              type === "none" ? "Nothing" : word(type),
-              q[k].type === type,
-              {
-                parts: {
-                  [k]: { ...q[k], type, ...(HANG.includes(type) && q.ears.pos < 48 && { pos: 56 }) },
-                  ...(type !== "none" && pick),
+            PARTS[k].types
+              .filter((t) => fits(k, t))
+              .map((type) => [
+                type === "none" ? "Nothing" : word(type),
+                q[k].type === type,
+                {
+                  parts: {
+                    [k]: { ...q[k], type, ...(HANG.includes(type) && q.ears.pos < 48 && { pos: 56 }) },
+                    ...(type !== "none" && pick),
+                  },
                 },
-              },
-              none(type),
-            ]),
+                none(type),
+              ]),
             where,
           ),
           ...(q[k].type === "none" ? [] : nums(k)),
         ];
       }
+      // a logo keeps its own markings, and only somebody with a logo can wear one
+      const fits = (k, t) =>
+        t === "logo"
+          ? !!q.logo
+          : !logoBody() ||
+            (k === "mark"
+              ? t === "none" || (q.body.type === "two" && ["belly", "buttons", "heart", "star", "bolt"].includes(t))
+              : t !== "bandit");
       const nums = (k) =>
         Object.keys(PARTS[k])
           .slice(1)
           .filter(
             (f) =>
               !(k === "eyes" && f === "gap" && q.eyes.type === "one") &&
+              !(f === "side" && !logoBody()) &&
               !(k === "arms" && f === "pos" && q.body.type === "two"),
           )
           .map((f) =>
@@ -611,7 +661,7 @@
           g.append(el("circle", { r: dot * 2.1, class: "room" }), el("circle", { r: dot * 0.72, class: "dot" }));
           l.push(g);
         };
-        if (tab === "body") {
+        if (tab === "body" && !logoBody()) {
           const r = Dollop.edge(q.shape),
             [cx, cy] = d.centre;
           l.push(el("path", { class: "rim", d: built.layers.find((x) => x.part === "body").d }));
@@ -643,7 +693,8 @@
         }),
         eyes: (p, s) => ({
           pos: s.q.eyes.pos + (p[1] - s.p[1]) / s.k,
-          ...(q.eyes.type !== "one" && { gap: s.q.eyes.gap + ((p[0] - s.p[0]) * s.side) / s.k }),
+          ...(logoBody() && { side: s.q.eyes.side + (p[0] - s.p[0]) / s.k }), // on a logo the whole face goes along
+          ...(!logoBody() && q.eyes.type !== "one" && { gap: s.q.eyes.gap + ((p[0] - s.p[0]) * s.side) / s.k }),
         }),
         mouth: (p, s) => ({ pos: s.q.mouth.pos + (p[1] - s.p[1]) / s.k }),
         arms: (p, s) => ({ pos: s.q.arms.pos + (p[1] - s.p[1]) / s.d.k }),
@@ -876,9 +927,38 @@
           ),
           soft = r.map((v, i) => (r[Math.abs(i - 1)] + 2 * v + r[i === 18 ? 17 : i + 1]) / 4);
         quit();
-        put({ shape: Dollop.calm(soft) });
+        put({ shape: Dollop.calm(soft), ...(logoBody() && { logo: "" }) });
         play("wow");
       }
+
+      // ---------- a body from a logo ----------
+      function become(mascot) {
+        spec = { ...mascot, look: "solid", name: spec.name };
+        q = Dollop.recipe(spec.parts);
+        mode = "3d";
+        put();
+        play("wow");
+      }
+      async function takeLogo(file) {
+        if (drawing) quit();
+        hint("Looking at your logo.");
+        bench.classList.add("busy");
+        await new Promise((ok) => setTimeout(ok, 40)); // let the words appear first
+        try {
+          found = await DollopLogo.read(file, { color: spec.color });
+          view = [0, 0];
+          it.turn(0);
+          open("body");
+          $("#tray").scrollTop = 0;
+          become(found[0].mascot);
+          hint(found.length > 1 ? "Here it is. There are other versions under Body." : "Here it is.");
+        } catch (e) {
+          hint(e.message);
+        }
+        bench.classList.remove("busy");
+        hint.t = setTimeout(hint, 7000);
+      }
+      logoField($("#logo"), takeLogo);
 
       // ---------- buttons ----------
       function play(m) {
@@ -955,7 +1035,7 @@
         put();
       }
       addEventListener("hashchange", () => load(location.hash));
-      hint("Drag the dots to shape it, or pick any part.");
+      hint("Drop your logo here, or drag the dots to shape it.");
       hint.t = setTimeout(hint, 7000);
       setTimeout(() => play("wave"), 500);
     </script>

@@ -68,6 +68,34 @@ function colourField(set) {
     if (text !== document.activeElement) text.value = c;
   };
 }
+// A logo can be chosen, dropped anywhere on the page, or pasted: as a picture or as SVG code.
+function logoField(input, take) {
+  const over = (on) => document.body.classList.toggle("dropping", on);
+  input.onchange = () => {
+    if (input.files[0]) take(input.files[0]);
+    input.value = "";
+  };
+  addEventListener("dragover", (e) => {
+    if (!e.dataTransfer.types.includes("Files")) return;
+    e.preventDefault();
+    over(true);
+  });
+  addEventListener("dragleave", (e) => e.relatedTarget || over(false));
+  addEventListener("drop", (e) => {
+    over(false);
+    if (!e.dataTransfer.files[0]) return;
+    e.preventDefault();
+    take(e.dataTransfer.files[0]);
+  });
+  addEventListener("paste", (e) => {
+    if (e.target.closest("input, textarea")) return;
+    const text = e.clipboardData.getData("text/plain").trim(),
+      file =
+        e.clipboardData.files[0] ||
+        (/^(<\?xml|<svg)/.test(text) && new File([text], "logo.svg", { type: "image/svg+xml" }));
+    if (file) take(file);
+  });
+}
 // The look that shows up best on a coloured background.
 const onBrand = (s) => ({ ...s, look: s.look === "solid" ? "light" : s.look });
 // Mascots nobody has seen before, to show what the builder can make. They change for a few seconds, then only under the pointer.

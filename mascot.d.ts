@@ -25,6 +25,8 @@ declare namespace Dollop {
     gap?: number;
     tilt?: number;
     depth?: number;
+    /** The face, sideways. Only on a body made from a logo. */
+    side?: number;
   }
   type PartName = "body" | "eyes" | "mouth" | "mask" | "cheeks" | "ears" | "top" | "arms" | "hold" | "feet" | "tail" | "mark" | "finish";
   /** What an "own" mascot is made of. A plain word sets only the type. `Dollop.PARTS` lists the types and ranges. */
@@ -33,6 +35,8 @@ declare namespace Dollop {
     shape?: Shape | number[];
     /** Second colour, then small details. Empty means worked out from `color`. */
     colors?: string[];
+    /** A logo as text, made by `logo.js`. It is the body, or a badge on the chest with `mark: "logo"`. */
+    logo?: string;
   };
 
   /** Anything missing or wrong becomes the default. */
@@ -87,6 +91,8 @@ declare namespace Dollop {
     pack(parts?: Parts | string): string;
     /** How well two colours stand apart, 1 to 21. */
     contrast(a: string, b: string): number;
+    /** How much a logo that wide and high is scaled to be as big as the other bodies. */
+    logoScale(width: number, height: number): number;
     readonly LOOKS: Look[];
     readonly EYES: Eyes[];
     readonly EXTRAS: Extra[];

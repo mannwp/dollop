@@ -1128,6 +1128,16 @@ footer {
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
+/* a logo held over the page, and while it is being read */
+.dropping .bench,
+.dropping .fromlogo .stage {
+  background: #fff;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.busy dollop-mascot {
+  opacity: 0.35;
+  transition: opacity 0.15s;
+}
 .parts {
   min-height: 0;
   display: grid;
@@ -1345,6 +1355,57 @@ input[type="range"]::-moz-range-thumb {
   margin: 0.6rem 0 1.4rem;
   color: var(--soft);
   max-width: 32rem;
+}
+.fromlogo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 2rem clamp(1.5rem, 4vw, 4rem);
+  align-items: center;
+  margin: clamp(3.5rem, 8vw, 6.5rem) var(--pad) 0;
+}
+.fromlogo p {
+  margin: 0.6rem 0 1.4rem;
+  color: var(--soft);
+  max-width: 32rem;
+}
+.fromlogo p.s {
+  margin: 1rem 0 0;
+  font-size: 0.94rem;
+}
+.fromlogo .stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem 1rem 5.5rem;
+  border-radius: 22px;
+  background: var(--wash);
+}
+.fromlogo dollop-mascot {
+  width: min(22rem, 70vw);
+  height: min(22rem, 70vw);
+}
+.was {
+  position: absolute;
+  bottom: 1rem;
+  display: flex;
+  gap: 0.5rem;
+}
+.was button {
+  display: grid;
+  place-items: center;
+  width: 3.6rem;
+  height: 3.6rem;
+  border-radius: 14px;
+  background: #fff;
+}
+.was button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.was svg,
+.was img {
+  width: 2.2rem;
+  height: 2.2rem;
+  object-fit: contain;
 }
 .grid .yours-tile {
   border-radius: 22px;
@@ -1679,7 +1740,8 @@ pre {
     bottom: 3.9rem;
     font-size: 0.88rem;
   }
-  .yours {
+  .yours,
+  .fromlogo {
     grid-template-columns: minmax(0, 1fr);
   }
   .parts {

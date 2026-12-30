@@ -8,7 +8,8 @@ var Dollop =
   (() => {
     const { sin, cos, abs, max, min, PI, exp, sqrt, round, hypot } = Math,
       clamp = (v, a, b) => max(a, min(b, v)),
-      n1 = (v) => +v.toFixed(1);
+      n1 = (v) => +v.toFixed(1),
+      n2 = (v) => +v.toFixed(2);
 
     // ---------- colour: everything comes from the one brand colour ----------
     const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4),
@@ -1957,7 +1958,13 @@ var Dollop =
     // A recipe is text like "shape.pear_ears.cat.110_mouth.grin": each part is its type, then its numbers in the order given here as [least, most, usual].
     const PARTS = {
       body: { types: ["one", "two"], size: [70, 135, 100] },
-      eyes: { types: ["two", "one", "three"], size: [60, 170, 100], pos: [-60, 50, -8], gap: [12, 62, 28] },
+      eyes: {
+        types: ["two", "one", "three"],
+        size: [60, 170, 100],
+        pos: [-60, 50, -8],
+        gap: [12, 62, 28],
+        side: [-60, 60, 0], // only on a body made from a logo, where the middle isn't always the place for a face
+      },
       mouth: {
         types: [
           "none",
@@ -2030,7 +2037,7 @@ var Dollop =
         tilt: [-40, 40, 0],
       },
       mark: {
-        types: ["none", "belly", "stripes", "forehead", "spots", "dip", "buttons", "heart", "star", "bolt"],
+        types: ["none", "belly", "stripes", "forehead", "spots", "dip", "buttons", "heart", "star", "bolt", "logo"],
         size: [60, 150, 100],
       },
       finish: { types: ["satin", "matte", "glossy", "metal"], depth: [35, 130, 100] },
@@ -2091,13 +2098,163 @@ var Dollop =
           )
           .join(""),
       thin = (t) => Array.from({ length: RAYS }, (_, i) => parseInt(t.substr(i * 2, 2), 36) / 10);
+    // A logo is text too, made by logo.js: where the face goes, then a colour and an outline for each layer, the whole shape first.
+    // Every number is two letters, 0 to 240 in steps of a fifteenth. C and L are left out of the alphabet: they start curves and lines.
+    const LETTERS = "0123456789ABDEFGHIJKMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
+      LOGO = (() => {
+        const p = "[0-9ABD-KM-Za-z]{4}",
+          loop = `${p}(?:L(?:${p})+|C(?:${p}${p}${p})+)+`;
+        return RegExp(`^(?:${p}){3}(?:\\.(?:[0-9a-f]{6}|c)\\.${loop}(?:-${loop})*){1,7}$`);
+      })(),
+      LONGEST = 9000;
+    const number = (v) => {
+        const n = clamp(round(v * 15), 0, 3599);
+        return LETTERS[Math.floor(n / 60)] + LETTERS[n % 60];
+      },
+      numbers = (t) =>
+        Array.from(
+          { length: t.length / 2 },
+          (_, i) => (LETTERS.indexOf(t[2 * i]) * 60 + LETTERS.indexOf(t[2 * i + 1])) / 15,
+        );
+    function artwork(text) {
+      const [face, ...rest] = text.split("."),
+        layers = [];
+      for (let i = 0; i < rest.length; i += 2) {
+        const edges = [];
+        let d = "";
+        for (const loop of rest[i + 1].split("-")) {
+          let at = numbers(loop.slice(0, 4));
+          const first = at;
+          d += "M" + at.map(n2).join(" ");
+          for (const [, kind, t] of loop.slice(4).matchAll(/([CL])([^CL]+)/g)) {
+            const v = numbers(t),
+              step = kind === "C" ? 6 : 2;
+            for (let j = 0; j < v.length; j += step) {
+              const p = v.slice(j, j + step),
+                from = at;
+              d += kind + p.map((x, k) => (k ? " " : "") + n2(x)).join("");
+              at = p.slice(-2);
+              for (let k = 1, last = from; k <= (step === 6 ? 8 : 1); k++) {
+                const u = k / 8,
+                  w = 1 - u,
+                  to =
+                    step === 2
+                      ? at
+                      : [0, 1].map(
+                          (a) => w ** 3 * from[a] + 3 * u * w * w * p[a] + 3 * u * u * w * p[a + 2] + u ** 3 * p[a + 4],
+                        );
+                edges.push([last, to]);
+                last = to;
+              }
+            }
+          }
+          edges.push([at, first]);
+          d += "Z";
+        }
+        layers.push({ ink: rest[i], d, edges });
+      }
+      // It balances on the middle of its weight, not of its width.
+      let area = 0,
+        sum = 0,
+        w = 0,
+        h = 0;
+      for (const [[a, b], [c, e]] of layers[0].edges) {
+        const k = a * e - c * b;
+        area += k;
+        sum += (a + c) * k;
+        w = max(w, a);
+        h = max(h, b);
+      }
+      return { face: numbers(face), layers, w, h, mid: area ? clamp(sum / (3 * area), w * 0.25, w * 0.75) : w / 2 };
+    }
+    // How much a logo this wide and high is scaled to be as big as the other bodies.
+    const logoScale = (w, h) => min(150 / sqrt(max(1, w * h)), 196 / max(1, w), 166 / max(1, h));
+    // A logo standing where a body would. Its sides differ, so everything is asked for one side at a time: s is -1 for the left, 1 for the right.
+    function standing({ layers, w, h, mid }, low, neck) {
+      const k = logoScale(w, h),
+        tall = h * k,
+        wide = (w * k) / 2,
+        // where the outline crosses a line: i 1 for a height, giving xs; i 0 for an x, giving heights
+        cuts = (edges, v, i) =>
+          edges
+            .filter(([p, q]) => p[i] <= v !== q[i] <= v)
+            .map(([p, q]) => p[1 - i] + ((q[1 - i] - p[1 - i]) * (v - p[i])) / (q[i] - p[i])),
+        shape = layers[0].edges,
+        // on a small body the head sinks until it rests on the neck, even when it is hollow underneath
+        touch = max(...[-14, 0, 14].flatMap((x) => cuts(shape, mid + x / k, 0)), h * 0.6) * k,
+        top = neck ? neck + 7 - touch : low - tall,
+        place = ([x, y]) => [120 + (x - mid) * k, top + y * k],
+        back = (x, y) => [(x - 120) / k + mid, (y - top) / k],
+        over = (edges, x, y) => {
+          const [a, b] = back(x, y);
+          return cuts(edges, b, 1).filter((v) => v > a).length % 2 === 1;
+        },
+        inside = (x, y) => over(shape, x, y),
+        row = (y) => cuts(shape, back(0, y)[1], 1).map((x) => (x - mid) * k),
+        column = (x) => cuts(shape, back(x, 0)[0], 0).map((y) => top + y * k),
+        out = (y, s) => max(0, ...row(y).map((x) => x * s)),
+        under = (x) => max(...column(x), top);
+      const best = (from, to, cost) => {
+        let at = from,
+          least = Infinity;
+        for (let v = from; v <= to; v += 3) {
+          const c = cost(v);
+          if (c < least) [at, least] = [v, c];
+        }
+        return at;
+      };
+      return {
+        k,
+        wide,
+        half: tall / 2,
+        cy: top + tall / 2,
+        place,
+        inside,
+        out,
+        under,
+        // the unbroken stretch of logo to each side of a point
+        span: (x, y) => {
+          const l = row(y).map((v) => v + 120);
+          return [x - max(-999, ...l.filter((v) => v <= x)), min(999, ...l.filter((v) => v > x)) - x];
+        },
+        // what is on top at a point: the body, or one of the logo's own colours
+        tone: (x, y) => {
+          const i = layers.findLastIndex((l) => over(l.edges, x, y));
+          return i < 1 ? "a" : layers[i].ink === "c" ? "c" : String(i);
+        },
+        // an arm goes near the height asked for, where there is something to hold it and the hand isn't hidden behind the logo
+        shoulder: (s, y, hand) =>
+          best(
+            top + tall * 0.12,
+            top + tall * 0.86,
+            (v) =>
+              abs(v - y) +
+              (wide - out(v, s)) * 0.5 +
+              (out(v, s) < 12 ? 500 : 0) +
+              (inside(120 + s * (out(v, s) - 9 + hand[0]), v + hand[1]) ? 45 : 0),
+          ),
+        // a leg goes near the place asked for, where the logo comes down lowest
+        hip: (s, x, least) => best(least, max(least, wide), (v) => abs(v - x) + (low - under(120 + s * v)) * 0.7),
+        // a hat goes over the face, or on a peak close by
+        peak: (x) => {
+          const y = (v) => min(...column(v), top + tall),
+            at = best(x - wide * 0.5, x + wide * 0.5, (v) => abs(v - x) * 1.6 + y(v));
+          return [at, y(at)];
+        },
+        // from the middle outwards at an angle, to the edge
+        rim: (a, s) => {
+          for (let r = 190; r > 20; r -= 2) if (inside(120 + s * r * sin(a), top + tall / 2 - r * cos(a))) return r;
+          return 20;
+        },
+      };
+    }
     // Any text or object in, a complete recipe out.
     function recipe(from = "") {
       const said =
           typeof from === "string"
             ? Object.fromEntries(
                 from
-                  .slice(0, 600)
+                  .slice(0, LONGEST + 600)
                   .split("_")
                   .map((p) => {
                     const [k, ...v] = p.split(".");
@@ -2125,6 +2282,8 @@ var Dollop =
           out[k][f] = x === undefined || x === "" || !Number.isFinite(+x) ? d : round(clamp(+x, a, b));
         });
       }
+      const mark = [said.logo || ""].flat().join(".");
+      out.logo = mark.length <= LONGEST && LOGO.test(mark) ? mark : "";
       const c = said.colors || [],
         tint = (x) => (/^#?[0-9a-f]{6}$/i.test(x || "") ? "#" + x.replace("#", "").toLowerCase() : "");
       out.colors = [tint(c[0]), tint(c[1])];
@@ -2140,6 +2299,7 @@ var Dollop =
         if (v.length || q[k].type !== (USUAL[k] || PARTS[k].types[0])) l.push([k, q[k].type, ...v].join("."));
       }
       if (q.colors.some(Boolean)) l.push("colors." + q.colors.map((c) => c.slice(1)).join("."));
+      if (q.logo) l.push("logo." + q.logo);
       return l.join("_");
     }
     const edge = (shape) => (typeof shape === "string" ? SHAPES[shape] : shape);
@@ -2423,26 +2583,30 @@ var Dollop =
 
     function own({ parts, extra }) {
       const q = recipe(parts),
+        art = q.logo ? artwork(q.logo) : null,
+        worn = art && q.mark.type === "logo", // on its chest; otherwise the logo is the body
         R0 = edge(q.shape),
         two = q.body.type === "two",
         g = two ? "head" : "",
         bs = q.body.size / 100,
-        depth = q.finish.depth / 100,
-        ends = spots(R0, 0, 0),
-        dn = max(...ends.map((p) => p[1])),
-        up = -min(...ends.map((p) => p[1])),
-        wide = max(...R0.map((r, i) => r * sin(turn(i))));
-      const low = 224 - LEG[q.feet.type] * (q.feet.type === "noodle" ? (q.feet.size + 100) / 200 : 1),
+        low = 224 - LEG[q.feet.type] * (q.feet.type === "noodle" ? (q.feet.size + 100) / 200 : 1),
         ty = low - 33 * bs,
         neck = two ? n1(ty - 26 * bs) : 0,
-        cy = two ? neck + 7 - dn : low - dn,
+        B = art && !worn ? standing(art, low, neck) : null,
+        depth = q.finish.depth / 100,
+        ends = spots(R0, 0, 0),
+        dn = B ? B.half : max(...ends.map((p) => p[1])),
+        up = B ? B.half : -min(...ends.map((p) => p[1])),
+        wide = B ? B.wide : max(...R0.map((r, i) => r * sin(turn(i))));
+      const cy = B ? B.cy : two ? neck + 7 - dn : low - dn,
         line = dense(spots(R0, 120, cy)),
         tw = 43 * bs,
         top = [],
         knobs = {},
         deg = PI / 180,
-        kb = clamp(wide / 76, 0.62, 1.2);
+        kb = clamp((B ? sqrt(wide * dn) : wide) / 76, 0.62, 1.2);
       const half = (y) => {
+        if (B) return min(B.out(y, 1), B.out(y, -1));
         let w = 0;
         line.forEach((p, i) => {
           const n = line[(i + 1) % line.length];
@@ -2454,6 +2618,7 @@ var Dollop =
       const girth = two ? (y) => tw * sqrt(max(0, 1 - abs((y - ty) / (y < ty ? 44 * bs : 33 * bs)) ** 2.3)) : half,
         under = (x) => {
           if (two) return ty + 33 * bs * max(0, 1 - abs(x / tw) ** 2.3) ** 0.43;
+          if (B) return B.under(120 + x);
           let b = 0;
           line.forEach((p, i) => {
             const n = line[(i + 1) % line.length],
@@ -2498,13 +2663,14 @@ var Dollop =
         ey = clamp(cy + q.eyes.pos * kb, cy - up + er * 2.3 + 6, cy + dn - er * 2.6 - 14);
       const roomy = min(wide * 0.62, 40 * kb),
         ys = Array.from({ length: 30 }, (_, i) => cy - up + 12 + ((up + dn - 34) * i) / 29);
-      if (half(ey) < roomy)
+      if (!B && half(ey) < roomy)
         ey =
           ys.filter((y) => half(y) >= roomy).sort((a, b) => abs(a - ey) - abs(b - ey))[0] ??
           ys.reduce((a, b) => (half(b) > half(a) ? b : a)); // a pinched waist is no place for eyes
-      let room = half(ey) - 7;
+      let room = half(ey) - 7,
+        fx = 120;
       er = min(er, room / (n === 1 ? 1.9 : 3.3));
-      const gap =
+      let gap =
         n === 1
           ? 0
           : clamp(
@@ -2512,57 +2678,84 @@ var Dollop =
               max(er * (n === 3 ? 2.2 : 1.3), glasses ? min(20, room - er - 1) : 0),
               max(er * 1.3, room - er * 1.9),
             );
+      if (B) {
+        const [x, y] = B.place(art.face);
+        er = max(2, art.face[3] * B.k * (q.eyes.size / 100) * (n === 1 ? 1.5 : 1));
+        gap = n === 1 ? 0 : max(er * 1.15, art.face[2] * B.k * (q.eyes.gap / 28)) * (n === 3 ? 1.35 : 1);
+        // moved about by hand, it goes as far as there is logo to be on
+        for (let t = 1; t > -0.01; t -= 0.05) {
+          fx = x + q.eyes.side * kb * t;
+          ey = y + (q.eyes.pos + 8) * kb * t;
+          if ([-gap, gap].every((v) => B.inside(fx + v, ey))) break;
+        }
+        room = gap + min(...B.span(fx - gap, ey), ...B.span(fx + gap, ey)) - 2;
+      }
       ey = n1(ey);
-      const visor = [
-          min(half(ey) * 0.84, gap + er * 2.6 + 8) * min(1.1, q.mask.size / 100),
+      const beside = B ? min(...B.span(fx, ey)) : half(ey),
+        visor = [
+          min(beside * 0.84, gap + er * 2.6 + 8) * min(1.1, q.mask.size / 100),
           min(er * 2.1 * (q.mask.size / 100) + 3, cy + dn - ey - 6, ey - cy + up - 5),
         ],
-        my = n1(
-          min(
-            max(
-              ey + q.mouth.pos * clamp(kb, 0.8, 1.1),
-              ey + er * (n === 1 ? 1.5 : 0.6) + 9,
-              face === "visor" ? ey + visor[1] + 11 : 0,
-            ),
-            cy +
-              dn -
-              max(
-                17,
-                6 +
-                  ({ muzzle: 25, snout: 20, grin: 20, bill: 15, fangs: 15, teeth: 15, ooh: 14, beak: 15 }[
-                    q.mouth.type
-                  ] || 10) *
-                    (q.mouth.size / 100),
+        chin =
+          ({ muzzle: 25, snout: 20, grin: 20, bill: 15, fangs: 15, teeth: 15, ooh: 14, beak: 15 }[q.mouth.type] || 10) *
+          (q.mouth.size / 100),
+        lip = B ? clamp((art.face[5] / 100) * B.k, 0.2, 1.3) : 1, // how big a mouth its place on the logo allows
+        my = B
+          ? n1(min(ey + max(er * 0.8 + 5, art.face[4] * B.k + (q.mouth.pos - 25) * kb), cy + dn - 3 - chin * lip))
+          : n1(
+              min(
+                max(
+                  ey + q.mouth.pos * clamp(kb, 0.8, 1.1),
+                  ey + er * (n === 1 ? 1.5 : 0.6) + 9,
+                  face === "visor" ? ey + visor[1] + 11 : 0,
+                ),
+                cy + dn - max(17, 6 + chin),
               ),
-          ),
-        ),
-        mk = (q.mouth.size / 100) * clamp((half(my) - 8) / 34, 0.35, 1),
-        on = { face: "c", discs: "c", bandit: "b", patches: "b", visor: "k" }[face] || "a",
+            ),
+        mk = (q.mouth.size / 100) * (B ? lip : clamp((half(my) - 8) / 34, 0.35, 1)),
+        on =
+          (B && face === "bandit" ? "" : { face: "c", discs: "c", bandit: "b", patches: "b", visor: "k" }[face]) ||
+          (B ? B.tone(fx - gap, ey) : "a"),
         inside = (r, by) => r.map((v, i) => min(v, R0[i] * by));
 
       // tail and arms go behind the body
       const T = q.tail;
       if (T.type !== "none") {
         const k = (T.size / 100) * kb,
-          y = clamp(low - 24 * (two ? bs : 1) + T.pos, two ? ty - 30 * bs : cy - up * 0.5, low - 12),
+          y0 = clamp(low - 24 * (two ? bs : 1) + T.pos, two ? ty - 30 * bs : cy - up * 0.5, low - 12),
+          y = B && !two ? B.shoulder(1, y0, [30, 0]) : y0,
           x = 120 + girth(y) - 8,
           a = T.tilt * deg;
         add("tail", "tail", PIECES.tail[T.type], spin(x, y, a, k), k, { at: [x, y], z: -22 });
         knobs.tail = { at: [x, y], k, tip: spin(x, y, a, k)(46, -46), base: [46, -46] };
       }
       const A = q.arms,
-        ax = (y) => girth(y) - 9;
+        ax = (y, s = 1) => (B && !two ? B.out(y, s) : girth(y)) - 9;
       let hand = null;
       const ak = (A.size / 100) * (two ? 0.88 * bs : clamp(kb, 0.75, 1.1)),
-        ay = min(two ? ty - 15 * bs : clamp(cy + A.pos, cy - up * 0.55, cy + dn * 0.7), 222 - (LONG[A.type] || 0) * ak);
+        level = min(
+          two ? ty - 15 * bs : clamp(cy + A.pos, cy - up * 0.55, cy + dn * 0.7),
+          222 - (LONG[A.type] || 0) * ak,
+        ),
+        [al, ay] = [-1, 1].map((s) =>
+          B && !two
+            ? B.shoulder(
+                s,
+                level,
+                (HAND[A.type] || [28, 10]).map((v) => v * ak),
+              )
+            : level,
+        );
       if (A.type !== "none") {
-        const x = 120 + ax(ay);
-        for (const s of [-1, 1])
-          pair("arms", "arm" + (s < 0 ? "L" : "R"), PIECES.arms[A.type], s, x, ay, 0, ak, {
-            at: [120 + s * (x - 120), ay],
+        const h = HAND[A.type],
+          x = 120 + ax(ay);
+        for (const s of [-1, 1]) {
+          const [u, v] = s > 0 ? [x, ay] : [120 + ax(al, -1), al];
+          pair("arms", "arm" + (s < 0 ? "L" : "R"), PIECES.arms[A.type], s, u, v, 0, ak, {
+            at: [120 + s * (u - 120), v],
             tone: two ? "b" : "",
           });
-        const h = HAND[A.type];
+        }
         if (h) hand = [x + h[0] * ak, ay + h[1] * ak];
         knobs.arms = { at: [x, ay], k: ak, base: h || [30, -30], tip: spin(x, ay, 0, ak)(...(h || [30, -30])) };
       }
@@ -2570,15 +2763,20 @@ var Dollop =
       // feet, then the small body if there is one
       const L = q.feet,
         fk = (L.size / 100) * (two ? 0.86 * bs : clamp(kb, 0.8, 1.1)),
-        fx = clamp(L.gap * (two ? 0.8 * bs : kb), 15 * fk, max(12, girth(low - 14) + 4)),
-        leg = (x) => min(under(x), low) - 9;
+        step = clamp(L.gap * (two ? 0.8 * bs : kb), 15 * fk, B && !two ? wide : max(12, girth(low - 14) + 4)),
+        hip = (s) => (B && !two ? B.hip(s, step, 11 * fk) : step),
+        leg = (x) => min(under(x), low) - 9,
+        // shoes on a logo that doesn't come down to them get a leg
+        shin = (t, x, s) => (B && leg(s * x) < 200 ? [[t, `M${x} ${leg(s * x)}L${x} 212`, { w: 13 * fk }]] : []);
       if (L.type !== "none") {
         const F1 = {
-          blocks: (x) => [["a", `M${x} ${min(leg(x), 224 - 14 * fk)}L${x} ${224 - 14 * fk}`, { w: 28 * fk, z: 4 }]],
-          shoes: (x, s) => [["b", O(x + s * 3, 224 - 10 * fk, 21 * fk, 10 * fk), { z: 20 }]],
-          bird: (x, s) => [["p", O(x + s * 3, 224 - 8 * fk, 21 * fk, 8 * fk), { z: 24 }]],
+          blocks: (x, s) => [
+            ["a", `M${x} ${min(leg(s * x), 224 - 14 * fk)}L${x} ${224 - 14 * fk}`, { w: 28 * fk, z: 4 }],
+          ],
+          shoes: (x, s) => [...shin("a", x, s), ["b", O(x + s * 3, 224 - 10 * fk, 21 * fk, 10 * fk), { z: 20 }]],
+          bird: (x, s) => [...shin("p", x, s), ["p", O(x + s * 3, 224 - 8 * fk, 21 * fk, 8 * fk), { z: 24 }]],
           noodle: (x, s) => [
-            ["k", `M${x} ${leg(x)}L${x} 212`, { w: 8 }],
+            ["k", `M${x} ${leg(s * x)}L${x} 212`, { w: 8 }],
             ["b", O(x + s * 5, 224 - 10 * fk, 18 * fk, 10 * fk), { z: 8 }],
           ],
           wheels: (x) => [
@@ -2591,7 +2789,7 @@ var Dollop =
             add(
               "feet",
               "",
-              F1(fx, s).map(([t, d, o]) => [t, pairs(d, (x, y) => [120 + s * x, y]), o]),
+              F1(hip(s), s).map(([t, d, o]) => [t, pairs(d, (x, y) => [120 + s * x, y]), o]),
               (x, y) => [x, y],
               1,
             );
@@ -2611,9 +2809,19 @@ var Dollop =
             );
           }
         }
-        knobs.feet = { at: [120 + fx, 224 - 10 * fk], k: fk };
+        knobs.feet = { at: [120 + step, 224 - 10 * fk], k: fk };
       }
-      const body = layer(g, "a", loop(spots(R0, 120, cy)), { fat: 0.8 * depth, part: "body" });
+      const drawn = (d, f) => pairs(d, (x, y) => f([x, y])),
+        body = B
+          ? layer(g, "a", drawn(art.layers[0].d, B.place), { fat: 0.8 * depth, part: "body" })
+          : layer(g, "a", loop(spots(R0, 120, cy)), { fat: 0.8 * depth, part: "body" }),
+        inks = B
+          ? art.layers
+              .slice(1)
+              .map((l, i) =>
+                layer(g, l.ink === "c" ? "c" : String(i + 1), drawn(l.d, B.place), { on: 1, puff: 1.6, part: "body" }),
+              )
+          : [];
       if (two)
         top.push(
           layer("", "a", F(120, n1(ty), n1(tw), n1(44 * bs), n1(33 * bs), 0.6, 0.72), {
@@ -2623,7 +2831,10 @@ var Dollop =
         );
 
       // markings: on the small body when there is one, otherwise under the face
-      const M = q.mark,
+      const M =
+          B && (!two || ["stripes", "dip", "forehead", "spots", "logo"].includes(q.mark.type))
+            ? { type: "none", size: 100 }
+            : q.mark, // a logo keeps its own markings
         ms = M.size / 100,
         marks = [],
         mark = (group, t, d, o) => marks.push(layer(group, t, d, { on: 1, part: "mark", ...o })),
@@ -2713,45 +2924,65 @@ var Dollop =
       if (M.type === "heart") mark("", "p", pin(HEART), { pad: n1(5 * hk), puff: 5 });
       if (M.type === "star") mark("", "p", pin(STAR), { pad: n1(9 * hk), puff: 5 });
       if (M.type === "bolt") mark("", "p", pin(BOLT), { pad: n1(6 * hk), puff: 5 });
+      if (M.type === "logo" && worn) {
+        const w = (two ? 56 * bs : half(from + rest * 0.45) * 1.36) * ms,
+          h = (two ? 46 * bs : rest - 18) * ms,
+          k = min(w / art.w, h / art.h),
+          y = two ? ty + 4 * bs : from + rest * 0.5 - 2,
+          on = ([a, b]) => [120 + (a - art.w / 2) * k, y + (b - art.h / 2) * k];
+        mark("", "w", F(120, n1(y), n1((art.w * k) / 2 + 7), n1((art.h * k) / 2 + 7), n1((art.h * k) / 2 + 7), 0.86), {
+          puff: 3,
+        });
+        art.layers.forEach((l, i) => mark("", l.ink === "c" ? "c" : String(i), drawn(l.d, on), { puff: 1.6 }));
+      }
       if (two) top.push(...marks.filter((l) => !l.g));
 
       const E1 = q.ears;
       if (E1.type !== "none") {
         const i = E1.pos / 10,
-          v = R0[Math.floor(i)] * (1 - (i % 1)) + R0[Math.ceil(i)] * (i % 1) - 5,
+          v = (B ? B.rim(E1.pos * deg, 1) : R0[Math.floor(i)] * (1 - (i % 1)) + R0[Math.ceil(i)] * (i % 1)) - 5,
           x = 120 + v * sin(E1.pos * deg),
           y = cy - v * cos(E1.pos * deg),
           k = (E1.size / 100) * kb,
           set = PIECES.ears[E1.type],
           a = (set[0][2]?.level ? 0 : E1.pos * 0.62 * deg) + E1.tilt * deg,
           tip = { rabbit: [3, -70], floppy: [22, 62], side: [52, 0], bear: [0, -31] }[E1.type] || [0, -48];
-        for (const s of [-1, 1])
-          pair("ears", "ear" + (s < 0 ? "L" : "R"), set, s, x, y, a, k, { at: [120 + s * (x - 120), y], z: -6 });
+        for (const s of [-1, 1]) {
+          const r = B ? B.rim(E1.pos * deg, s) - 5 : v,
+            [X, Y] = B ? [120 + r * sin(E1.pos * deg), cy - r * cos(E1.pos * deg)] : [x, y];
+          pair("ears", "ear" + (s < 0 ? "L" : "R"), set, s, X, Y, a, k, { at: [120 + s * (X - 120), Y], z: -6 });
+        }
         knobs.ears = { at: [x, y], k, a: a - E1.tilt * deg, base: tip, tip: spin(x, y, a, k)(...tip) };
       }
       const H = q.top,
-        crown = cy - R0[0],
+        [tx, crown] = B ? B.peak(fx) : [120, cy - R0[0]],
         hat = HATS.includes(H.type),
         P = H.type === "none" ? [] : PIECES.top[H.type],
         putTop = () => {
-          const drop = hat ? 17 : 5,
+          const drop = hat ? (B ? clamp(ey - er * 1.3 - 9 - crown, 3, 17) : 17) : 5,
             y = crown + drop,
-            k = hat ? min(1.6, clamp((half(y) * 1.03) / 41, 0.45, 1.5) * (H.size / 100)) : (H.size / 100) * kb,
+            fit = B ? B.span(tx, y).reduce((a, b) => a + b) / 2 : half(y),
+            k = hat ? min(1.6, clamp((fit * 1.03) / 41, 0.45, 1.5) * (H.size / 100)) : (H.size / 100) * kb,
             a = H.tilt * deg,
             reach = -max(...P.flatMap((l) => (l[1].match(/-?[\d.]+ -?[\d.]+/g) || []).map((p) => -p.split(" ")[1])));
-          add("top", g, P, spin(120, y, a, k), k, { z: hat || H.type === "bow" ? 6 : -4 });
-          knobs.top = { at: [120, y], k, a: 0, base: [0, reach], tip: spin(120, y, a, k)(0, reach) };
+          add("top", g, P, spin(tx, y, a, k), k, { z: hat || H.type === "bow" ? 6 : -4 });
+          knobs.top = { at: [tx, y], k, a: 0, base: [0, reach], tip: spin(tx, y, a, k)(0, reach) };
         };
       if (H.type !== "none" && !hat && H.type !== "bow") putTop();
       const over = top.filter((l) => l.part === "ears" && l.z > 0);
       if (over.length) top.splice(0, top.length, ...top.filter((l) => !over.includes(l))); // hanging ears lie over the body
-      top.push(body, ...marks.filter((l) => !two || l.g), ...over);
+      top.push(body, ...inks, ...marks.filter((l) => !two || l.g), ...over);
 
       // the face
       const fg = (t, d, o) => top.push(layer("face", t, d, { on: 1, part: "mask", ...o })),
         mz = q.mask.size / 100,
         near = min(cy + dn - ey - 6, ey - cy + up - 5);
-      if (face === "face") {
+      if (face === "face" && B) {
+        const y = (ey + my) / 2,
+          w = min((gap + er * 2.4 + 5) * mz, B.out(ey, 1) - (fx - 120), B.out(ey, -1) + (fx - 120)),
+          h = min(((my - ey) / 2 + er * 2 + 7) * mz, cy + dn - y, y - cy + up);
+        fg("c", O(fx, y, max(4, w), max(4, h)), { puff: 5 });
+      } else if (face === "face") {
         const s = 0.74 * min(1.18, mz);
         top.push(
           layer(
@@ -2775,7 +3006,7 @@ var Dollop =
         fg(
           "c",
           (n === 1 ? [0] : n === 2 ? [-1, 1] : [-1, 0, 1])
-            .map((s) => O(120 + s * gap, ey, min(er * 2.7 * mz, room - gap + 3, near)))
+            .map((s) => O(fx + s * gap, ey, B ? min(er * 2 * mz, near + 4) : min(er * 2.7 * mz, room - gap + 3, near)))
             .join(""),
           { puff: 4 },
         );
@@ -2786,25 +3017,25 @@ var Dollop =
             .map((s) =>
               pairs(
                 O(0, 3, min(er * 1.9 * mz, room - gap + 1), min(er * 2.4 * mz, near - 3)),
-                spin(120 + s * gap, ey, s * 0.32, 1),
+                spin(fx + s * gap, ey, s * 0.32, 1),
               ),
             )
             .join(""),
           { puff: 3 },
         );
-      if (face === "bandit")
+      if (face === "bandit" && !B)
         top.push(layer(g, "b", band(ey - er * 1.9 * mz, ey + er * 1.9 * mz, 0), { on: 1, part: "mask" }));
-      if (face === "visor") fg("k", F(120, ey, visor[0], visor[1], visor[1], 0.86), { gloss: 1, puff: 4 });
+      if (face === "visor") fg("k", F(fx, ey, visor[0], visor[1], visor[1], 0.86), { gloss: 1, puff: 4 });
       if (q.cheeks.type !== "none") {
         const c = 9 * (q.cheeks.size / 100) * clamp(kb, 0.7, 1.1),
           y = (ey + my) / 2 + 2,
-          x = min(max(gap, 14) + er + c + 3, half(y) - c - 4);
+          x = B ? gap + er + c + 1 : min(max(gap, 14) + er + c + 3, half(y) - c - 4);
         if (x > er)
           top.push(
             layer(
               "face",
               on === "c" && face === "face" ? "p" : "b",
-              O(120 - x, y, c, c * 0.72) + O(120 + x, y, c, c * 0.72),
+              O(fx - x, y, c, c * 0.72) + O(fx + x, y, c, c * 0.72),
               { on: 1, thin: 1, part: "cheeks" },
             ),
           );
@@ -2812,8 +3043,8 @@ var Dollop =
       const N = q.mouth;
       if (N.type !== "none") {
         const set = PIECES.mouth[N.type].map(([t, d, o]) => [t === "e" && face === "face" ? "k" : t, d, o]);
-        add("mouth", "face", set, spin(120, my, 0, mk), mk, { on: 1 });
-        knobs.mouth = { at: [120, my], k: mk, base: [24, 0], tip: [120 + 24 * mk, my] };
+        add("mouth", "face", set, spin(fx, my, 0, mk), mk, { on: 1 });
+        knobs.mouth = { at: [fx, my], k: mk, base: [24, 0], tip: [fx + 24 * mk, my] };
       }
       if (hat || H.type === "bow") putTop();
       if (q.hold.type !== "none" && hand) {
@@ -2825,7 +3056,7 @@ var Dollop =
         });
         knobs.hold = { at: hand, k, base: [0, -50], tip: spin(...hand, 0.1, k)(0, -50) };
       }
-      knobs.eyes = { at: [120 + gap, ey], k: kb, r: er };
+      knobs.eyes = { at: [fx + gap, ey], k: kb, r: er };
 
       for (const part of ["tail", "hold", "arms", "ears"]) {
         const l = top.filter((x) => x.part === part),
@@ -2863,11 +3094,14 @@ var Dollop =
         });
       };
       top.forEach(see);
+      const [hl, hr] = B ? [-B.out(ey, -1), B.out(ey, 1)] : [0, 0],
+        head = 120 + (hl + hr) / 2,
+        ear = B ? (hr - hl) / 2 : half(ey);
       if (extra === "headset") {
-        const w = half(ey) + 14;
+        const w = ear + 14;
         y0 = min(y0, crown - 28);
-        x0 = min(x0, 120 - w);
-        x1 = max(x1, 120 + w);
+        x0 = min(x0, head - w);
+        x1 = max(x1, head + w);
       }
       const k = min(1, 224 / (x1 - x0), 214 / (224 - y0)),
         dx = clamp(0, 8 - 120 - (x0 - 120) * k, 232 - 120 - (x1 - 120) * k),
@@ -2883,8 +3117,8 @@ var Dollop =
         v.k *= k;
       }
       const c = f([120, cy]),
-        cx = c[0],
-        rx = n1(half(ey) * k),
+        cx = f([fx, 0])[0],
+        rx = n1(ear * k),
         headTop = f([120, crown])[1],
         tall = f([0, y0])[1],
         bottom = f([0, cy + dn])[1];
@@ -2893,7 +3127,24 @@ var Dollop =
         eyes: [n1(gap * k), f([0, ey])[1], on, n1(er * k)],
         n,
         cx,
-        head: [cx, headTop, max(rx, 20), f([0, ey])[1]],
+        head: [B ? f([head, 0])[0] : cx, headTop, max(rx, 20), f([0, ey])[1]],
+        ...(worn && { lips: on }),
+        ...(B && {
+          lips: B.tone(fx, my),
+          // on a narrow logo the face has little room to slide about
+          slide: clamp((room - gap - er * 0.6) / 14, 0.15, 1),
+        }),
+        ...(art && {
+          // in a single ink these are printed: colours at the logo's outer edge, or its shape would be lost, and all of a badge
+          bold: art.layers.flatMap(({ ink, edges }, i) =>
+            ink !== "c" &&
+            light("#" + ink) < 0.8 &&
+            (worn || (i && edges.filter(([p]) => !B.inside(...B.place(p))).length > edges.length * 0.1))
+              ? [String(i)]
+              : [],
+          ),
+          inks: Object.fromEntries(art.layers.map((l, i) => [i, l.ink]).filter(([i, c]) => c !== "c" && (i || worn))),
+        }),
         ...(two && { neck: f([0, neck])[1], crop: [n1(cx - side / 2), n1((bottom + tall - side) / 2), n1(side)] }),
         top,
         k,
@@ -3081,6 +3332,17 @@ var Dollop =
         }
         if (p) T.p = clear(p);
       } // chosen colours give way before they vanish into the body
+      if (d.inks) {
+        // the logo's own colours, moved only when a new body colour would swallow them
+        const first = /^logo\.[^.]*\.([^.]*)|_logo\.[^.]*\.([^.]*)/.exec(s.parts),
+          as = s.look === "solid" && s.color === "#" + (first?.[1] || first?.[2]);
+        for (const i in d.inks) {
+          const c = "#" + d.inks[i],
+            [L, C, h] = lch(c);
+          T[i] = as || !d.lips || contrast(c, T.a) > 1.2 ? c : hex(L > 0.6 ? L - 0.2 : L + 0.22, C, h);
+        }
+      }
+      if (d.lips) T.e = contrast(T.k, T[d.lips]) >= 4.2 ? T.k : "#ffffff"; // a mouth on black has to be white
       if (d.neck) for (const l of d.top) if (/^(head|face|ear)/.test(l.g) && !l.on) l.z = (l.z || 0) + 14;
       if (d.neck) d.top = [...d.top.filter((l) => !arm(l)), ...d.top.filter(arm).map((l) => ({ ...l, z: 24 }))]; // a raised hand passes in front of a big head
       const mine = (l, part) => (d.knobs ? l.map((x) => ({ ...x, part })) : l),
@@ -3115,13 +3377,14 @@ var Dollop =
     function svg(spec, { one, paper = "#ffffff", crop, back, on, size, eye = "open" } = {}) {
       const { T, d, layers, spec: s } = build(spec, crop === "head", back || on),
         box = crop === "head" ? headBox(d) : [0, 0, 240, 240];
+      const pale = (t) => /^[cwpd\d]$/.test(t) && !d.bold?.includes(t);
       const ink = (l) =>
         !one
           ? T[l.t]
           : (
                 l.eye
-                  ? !l.g.endsWith("p") && (l.white || d.eyes[2] !== "c")
-                  : l.rim || ["c", "w", "p", "d"].includes(l.t) || (l.on && l.t === "e") || (l.on && l.t === "b")
+                  ? !l.g.endsWith("p") && (l.white || !pale(d.eyes[2]))
+                  : l.rim || pale(l.t) || (l.on && l.t === "e" && !pale(d.lips)) || (l.on && l.t === "b")
               )
             ? paper
             : one;
@@ -3739,8 +4002,8 @@ var Dollop =
           0,
           1,
           1,
-          (p.gx * 6 + p.turn * 13) * (solid ? 0.25 : 1),
-          (-p.gy * 4 + (d.neck ? 0 : p.nod * 7)) * (solid ? 0.6 : 1),
+          (p.gx * 6 + p.turn * 13) * (solid ? 0.25 : 1) * (d.slide || 1),
+          (-p.gy * 4 + (d.neck ? 0 : p.nod * 7)) * (solid ? 0.6 : 1) * (d.slide || 1),
         ]);
       if (g.startsWith("eye")) {
         if (l.eye === "open") out.push([l.at, 0, 1, max(0.08, 1 - p.shut), 0, 0]);
@@ -3770,6 +4033,8 @@ var Dollop =
       recipe,
       pack,
       edge,
+      number,
+      logoScale,
       calm,
       rays,
       stretch,

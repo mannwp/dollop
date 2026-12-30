@@ -1,6 +1,6 @@
 # Dollop
 
-Mascots for real products. Pick one of 72 characters or build your own, give it your brand colour, and show it flat or in 3D. It blinks, waves, thinks and follows the pointer.
+Mascots for real products. Pick one of 72 characters, bring your logo to life or build your own, give it your brand colour, and show it flat or in 3D. It blinks, waves, thinks and follows the pointer.
 
 One file, no dependencies, no build step. Nothing is fetched and nothing is sent anywhere.
 
@@ -92,6 +92,21 @@ DollopExport.lottie(cat, { mood: "wave" }); // object, in Node too
 ```
 
 Moving SVG and Lottie are always flat. The STL is several closed shells that overlap; slicing programs join them.
+
+## From your logo
+
+`build.html` takes a logo: choose it, drop it or paste it. It becomes the body, with its own outline and colours, and gets a face, arms and feet where they fit. A logo that has eyes keeps them where they are. In code it is `logo.js`, so pages that only show a mascot don't load it:
+
+```js
+import DollopLogo from "dollop-mascot/logo"; // or <script src="logo.js"></script> after mascot.js
+
+const versions = await DollopLogo.read(file); // a File: SVG, PNG, JPG or WebP. Best first
+mascot.spec = versions[0].mascot; // an ordinary mascot: links, 3D and every file format work
+```
+
+It reads the picture, not the file's code, so gradients, strokes and text are fine; a gradient becomes one flat colour, and there are six colours at most. A very thin logo or a word goes on the mascot's chest instead. Pictures under about 150 pixels lose detail. The logo becomes 1,000 to 6,000 letters of `parts` text, which makes links longer. Nothing leaves the browser.
+
+Only use a logo you have the right to use.
 
 ## Build your own
 

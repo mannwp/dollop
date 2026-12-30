@@ -116,6 +116,7 @@ for (const f of [
   "build.html",
   "mascot.js",
   "export.js",
+  "logo.js",
   "site.js",
   "site.css",
   "icon.svg",

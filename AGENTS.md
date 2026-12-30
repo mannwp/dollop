@@ -8,6 +8,7 @@ Format with `npx prettier --write .` (settings in `.prettierrc`). `clay/` is fro
 - `index.html` try a character in your colour inside example product screens
 - `explore.html` every character once, with search; `#kept=1` the ones kept here, `#m=...&m=...` ones somebody sent (`#about=coffee&kind=food&color=0f766e&mode=3d`); `view.html#c=cat&color=0f766e&look=light&eyes=dot&extra=glasses&mode=3d` one mascot, its files and its code
 - `build.html#c=own&parts=...` the editor: pull the outline about or draw one, then choose parts. Same link format as `view.html`
+- `logo.js` a logo in, a mascot out: pixels to colours, outlines and the best place for a face, all as `parts` text (`logo.…`). `mascot.js` only draws that text: `artwork` reads it, `standing` says where its edges are. Change the text format in both, and keep old text working
 - `export.js` 3D models, moving pictures and Lottie, on top of `mascot.js`. It moves parts by `Dollop.joints`, so a new kind of movement goes there and every format follows
 - `node pages.js` makes `public/` for the web (`vercel.json` runs it): the pages as they are, plus `mascots/<character>`. Never edit `public/`
 - `node test.js` checks every character
@@ -45,7 +46,7 @@ Dollop.PARTS           // every part: its types, and [least, most, usual] for ea
 Dollop.SHAPES          // named bodies. shape also takes 19 distances, middle to edge, from the top round to the bottom; both sides match
 ```
 
-`colors` is [second colour, small details]; empty means worked out from `color`. `finish` (`satin` `matte` `glossy` `metal`, and depth) shows only in 3D. Numbers out of range are pulled in, parts are always attached to the body, eyes stay on the face, and the whole figure is scaled to stand on the ground inside the frame, so any recipe is safe to show.
+`colors` is [second colour, small details]; empty means worked out from `color`. `logo` is text from `DollopLogo.read(file)` (browser) or `.trace(pixels)`: it replaces `shape` as the body, or is worn with `mark: "logo"`. `finish` (`satin` `matte` `glossy` `metal`, and depth) shows only in 3D. Numbers out of range are pulled in, parts are always attached to the body, eyes stay on the face, and the whole figure is scaled to stand on the ground inside the frame, so any recipe is safe to show.
 
 ## On a web page
 

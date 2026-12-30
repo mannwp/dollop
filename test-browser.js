@@ -1,4 +1,4 @@
-// node test-browser.js: the pages open without errors, and 3D comes back after the browser drops it. Needs Chrome; set CHROME if it isn't google-chrome.
+// node test-browser.js [part of a check's name]: the pages open without errors, and 3D comes back after the browser drops it. Needs Chrome; set CHROME if it isn't google-chrome.
 const assert = require("assert"),
   fs = require("fs"),
   os = require("os"),
@@ -173,6 +173,50 @@ checks.push(
     },
   ],
   [
+    "a logo",
+    async (open) => {
+      const tab = await open("build.html"),
+        svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><circle cx="60" cy="60" r="44" fill="none" stroke="#e5276f" stroke-width="22"/><path d="M60 5a55 55 0 0 1 55 55H93A33 33 0 0 0 60 27Z" fill="#ffc2d8"/></svg>`;
+      const got = JSON.parse(
+        await tab.run(`(async () => {
+          const out = {}, file = new File([${JSON.stringify(svg)}], "ring.svg", { type: "image/svg+xml" });
+          const drop = new DataTransfer(); drop.items.add(file);
+          document.body.dispatchEvent(new DragEvent("drop", { dataTransfer: drop, bubbles: true, cancelable: true }));
+          while (!found.length) await new Promise((ok) => setTimeout(ok, 50));
+          await new Promise((ok) => setTimeout(ok, 100));
+          out.dropped = !!q.logo && spec.color === "#e5276f" && location.hash.includes("logo.") && !document.querySelector(".busy");
+          out.link = fromHash(location.hash).spec.parts === spec.parts;
+          const img = new Image(); img.src = URL.createObjectURL(file); await img.decode();
+          const c = document.createElement("canvas"); c.width = c.height = 200; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, 200, 200); x.drawImage(img, 0, 0, 200, 200);
+          for (const type of ["image/png", "image/jpeg"]) { const [a] = await DollopLogo.read(await new Promise((ok) => c.toBlob(ok, type))); out[type] = a.name === "Whole logo" && a.mascot.parts.includes("logo.") && Dollop.contrast(a.mascot.color, "#e5276f") < 1.1; }
+          for (const bad of [new File(["<svg"], "x.svg"), new File(["hello"], "x.png", { type: "image/png" }), new File([""], "x.txt")]) { const said = await DollopLogo.read(bad).then(() => "", (e) => e.message); out["refuses " + bad.name] = /can't be read|isn't a picture/.test(said); }
+          const wild = new File(['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9" onload="window.ran=1"><script>window.ran=1</' + 'script><rect width="9" height="9" fill="#0a7"/></svg>'], "w.svg"); await DollopLogo.read(wild); out["runs nothing"] = !window.ran;
+          put({ shape: "pear", logo: "" }); out.back = !q.logo && !!document.querySelector("[data-grip^=rim]"); go(now - 1); out.undo = !!q.logo;
+          const s = document.createElement("script"); s.src = "export.js"; await new Promise((ok) => { s.onload = ok; document.body.append(s); });
+          const glb = await DollopExport.glb(spec, { detail: 90 }).arrayBuffer(); out.glb = new DataView(glb).getUint32(8, true) === glb.byteLength;
+          const stl = new DataView(await DollopExport.stl(spec, { detail: 90, height: 50 }).arrayBuffer()), n = stl.getUint32(80, true), edges = new Map();
+          for (let i = 0; i < n; i++) { const t = [0, 1, 2].map((k) => [0, 1, 2].map((j) => stl.getFloat32(96 + i * 50 + k * 12 + j * 4, true).toFixed(3)).join()); for (let k = 0; k < 3; k++) { const a = t[k], b = t[(k + 1) % 3]; if (a !== b) edges.set(a < b ? a + b : b + a, (edges.get(a < b ? a + b : b + a) || 0) + (a < b ? 1 : -1)); } }
+          out.stl = n > 100 && [...edges.values()].every((x) => !x);
+          return JSON.stringify(out);
+        })()`),
+      );
+      for (const k in got) assert(got[k], "logo: " + k);
+      assert.equal(Object.keys(got).length, 12, Object.keys(got).join());
+      await drawn(tab, "the logo in 3D");
+      assert.deepEqual(tab.errors, []);
+
+      const home = await open("index.html");
+      await home.run(
+        `$("#fromlogo").scrollIntoView(); const d = new DataTransfer(); d.items.add(new File([${JSON.stringify(svg)}], "r.svg", { type: "image/svg+xml" })); $("#logo").files = d.files; $("#logo").onchange();`,
+      );
+      await until("the home page showing it", () =>
+        home.run(`$("#was").children.length === 4 && alive.spec.color === "#e5276f"`),
+      );
+      assert(await home.run(`$("#edit").href.includes("logo.")`));
+      assert.deepEqual(home.errors, []);
+    },
+  ],
+  [
     "mistakes and slips",
     async (open) => {
       const tab = await open("view.html#c=cat&color=0f766e");
@@ -272,8 +316,10 @@ for (const page of [MOVING, STILL])
       },
     ],
   );
-// ponytail: all of them at once is nine Chromes, fine on a laptop; take them in turn if a small CI machine struggles
-Promise.all(checks.map(([name, steps]) => check(name, steps))).then(() => {
+// ponytail: all of them at once is ten Chromes, fine on a laptop; take them in turn if a small CI machine struggles
+Promise.all(
+  checks.filter(([name]) => name.includes(process.argv[2] || "")).map(([name, steps]) => check(name, steps)),
+).then(() => {
   console.log(process.exitCode ? "something failed" : "all good");
   process.exit();
 });

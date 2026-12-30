@@ -69,6 +69,46 @@
       <div class="cast" id="cast" role="group" aria-label="Characters"></div>
       <div class="every"><a class="btn plain" id="every" href="explore.html"></a></div>
 
+      <section class="fromlogo" id="fromlogo">
+        <div>
+          <h2>Already have a logo? Bring it to life</h2>
+          <p>
+            Drop it in and it gets a face, arms and feet where they fit its shape. It keeps its own outline and colours,
+            and moves like every other mascot here.
+          </p>
+          <div class="row">
+            <button class="btn" id="pick">Choose your logo</button
+            ><a class="btn plain" id="edit" href="build.html">Change it in the builder</a>
+          </div>
+          <p class="s" id="told" role="status">SVG, PNG or JPG. It stays on your device.</p>
+          <input type="file" id="logo" accept="image/*,.svg" aria-label="Your logo" hidden />
+        </div>
+        <div class="stage">
+          <dollop-mascot id="alive" mode="3d"></dollop-mascot>
+          <div class="was" id="was" role="group" aria-label="Logos to try">
+            <button data-i="0" aria-label="A sprout">
+              <svg aria-hidden="true" viewBox="0 0 120 120">
+                <path fill="#12a150" d="M8 40C8 84 28 112 60 112s52-28 52-72C84 40 68 52 60 72 52 52 36 40 8 40Z" />
+                <path fill="#8bdc65" d="M60 4c16 14 20 30 0 54C40 34 44 18 60 4Z" />
+              </svg></button
+            ><button data-i="1" aria-label="A speech bubble">
+              <svg aria-hidden="true" viewBox="0 0 120 120">
+                <path
+                  fill="#6d3bea"
+                  d="M26 8h68a22 22 0 0 1 22 22v40a22 22 0 0 1-22 22H58L34 114V92h-8A22 22 0 0 1 4 70V30A22 22 0 0 1 26 8Z"
+                />
+                <path fill="#ffb020" d="M94 8a22 22 0 0 1 22 22v16A38 38 0 0 1 78 8Z" />
+              </svg></button
+            ><button data-i="2" aria-label="A ring">
+              <svg aria-hidden="true" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="44" fill="none" stroke="#e5276f" stroke-width="22" />
+                <path d="M60 5a55 55 0 0 1 55 55H93A33 33 0 0 0 60 27Z" fill="#ffc2d8" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
       <section class="yours">
         <div class="made" id="made"></div>
         <div>
@@ -150,6 +190,7 @@
       ><span>Free to use, MIT licence</span>
     </footer>
     <script src="mascot.js"></script>
+    <script src="logo.js"></script>
     <script src="site.js"></script>
     <script>
       let { spec, mode, q, given } = fromHash(location.hash),
@@ -264,6 +305,62 @@
       };
       $("#ask").onsubmit = (e) => e.preventDefault();
       changing($("#made"), 3, true);
+
+      // ---------- a logo brought to life. The three to try are made up. ----------
+      const LOGOS = [
+        {
+          color: "#12a150",
+          parts:
+            "feet.shoes_colors.8bdc65._logo.UwWjFc5QEXu5.12a150.UV0WLSK2gCRn3MRE3yQj4fP36tO29XNfDFNbDhNeEDNeEfNeF7NbFdNfG4NfGANjGGNkGNNlGXNjGgNkGqO2IwOsKsPgNpLQuQ5SHSET4TKUbVIUyVjWnTNX2T0YMR5Z3PxaBNsCaeMobDKibWJabjIlbyHwc5H7cAGbcDG2cIFWcOEscIE9cDDXc8D7c9Bic5BIbo9Dam7DZh5QLYK3ZCXr32XQ2WWx1zWM1KVe0lUz08LUV0W-00KxC00MN00Mp00NE01NN05NT06Nb0AOM02P706Pr06Q00AQ60BQF0FQe08R40DRU0NSY0RTd0aUh0bUq0ZV00aV91hcx3zkQ8zqi9NrA9qrZADs1AQsHAasXApsjAwsoB3ssB9syBUtGBjtcD3trEHupFWvlGqwaHUwyIAxKIrxbJ8xiJPxtJgxzKSyIMEyeN1yqO7z7PEzUQMzdR5zjRrzoSczuT2zyTVzrTvzvU3zwUAzzUJzzUhzzV9zzVYzzVgzzVmzvVuzuWMzsWozyXFzuYtzgaXzTc9z2cUyxcmynd5yif6yBh0x8ilw3kOv4lmtsn6sYnTsBnsrqoBrTpBqBqGoxr6natbjYvQezwKaNwaZ7wtXux4WgxGVQxOU8xYStxeSFxZRZxfQuxgQmxjQfxkQXxmQ3xhPaxkP6xmOpxqOZxqOGxqNqxmNNxqMwxrMnxyMhxzMZy1MOy1MAy1KzxKKvwWKrvoKxvgKyvZM1vRM2uzM4uYKzu6M2tQM8siMEs1MKreMOrHMOqtMRpYMco9MxmpNIllNakjNyjiOOcZRAXpWeUxdeUEcITjapSuZWSFYRRaXNQoWNQKViPlV7PFUVOVTXNQSkMTRzI1PGE1Ne8kMn7xMd7AMS6PMK6EMJ64MM5uMK5YMG59MB4mM84XM64HM941M73tM63mM33eM23FM02pM42RM22HM12AKy22Kx1PKr0fKw00Kx.8bdc65.UV0KLSB2cQo4HPY6BCOR83NlA7NTDFNPDjNTEHNTElNTFBNQFfNTG4NcH5NnI6O3J6OOKOOyMaPUNnLQhQ3SJSWSqTHUNVGUtVxVGVaWuTTXFT0YYR5ZFPxaONsCapMobQKibhJabuIlcAHwcIH7cNGbcQG2cUFWcaEscUE9cPDXcMD7cMBicIBIbz9Day7DZs5QLYW3ZCY232Xc2WX81zWU1GVi0eUz00LUV0K",
+        },
+        {
+          color: "#6d3bea",
+          parts:
+            "feet.shoes_colors.ffb020._logo.W0PwFR5NENtR.6d3bea.BH02CAy04Af03AM069d0D8r0P8A0c4v1b264G0t7Q0b8A0J8y0D9m07AJ06Aq02BOL00ZYC09aZ0FbZ0WcZ0ed50vda16e423gV42iF6Bja6ijt7Kk37tkH8SkV94kj9gkoBll6Evl0H2l0LH2l0CH2nUH2pwH2sQH2trGzvJH5wkIEvnJFuhKPtmKntTM7t3MXskMssUN7s4NUroONr5P7qFQ1pYQKpIQZowQsohROoIRrnqSKnQSen7StmmTEmXTom3UPlXUwl0LokkyCpGkupoktqMkoqwkjrakVs7kHshk3tJjttpjawDi6y6gHz7dczRcqzic2zobFztaizuaAzyZeLzzMoCzzMazwMUzoMILzpBHCzM6Ywz2ksQ0yrK0Zq90Np10DLfj0DfP00BH02.ffb020.fd02Cfd0Xff0pfj1Hfn1ofk2Nfp2tg34YgY6EhA7nLi69miPAFjmDKCkDDokcEKl0EplgFfmbGPnQH2LpJIMCqEItrAJQsAJpLuMKbCwAM5y3MPzyMPzzJWzzHazzFgzzEczzD7zyB5zrADzk9MzW8TzB7DyY60xn4zvU1rsq0Xp100of00oG00nt00n500mJ00lX00ja00ha00fd02",
+        },
+        {
+          color: "#e5276f",
+          parts:
+            "feet.shoes_colors.ffc2d8._logo.W0VdBs4QAzjy.e5276f.00VxC00W705WH06WS09X101Xe06YE07YK0AYQ0BYW0GZ10EZX0Ia10UbI0lca14do1SfE20gY2Yht4wo3AUthHKwgJBxdMByOODyuP4z7PxzPQrzXRYzeSFziSvzoT9zqTOznTbzpTjzqTqztTyzuUVzyV3zuVazuWPzuXNzzY8zuYYzrYxznZOzjZmzgaBzgabzdbuzSdBz4eUylg0yNhWxhivx0pwtbv6o1xxgkynebzPcJzja1znZXzlZ1zpYWzqYQztYKzuYEzyXizuX8zuWdzuWUzxWIzwW9zvW3zqW2zoVxzlVjzqVSzoVDznV6zkV1zjUvzgUVzmU1zjTbziTVzeTQzeTJzcT5zfSszdSezIQKyrNxxzKkvfEhrc8Km24uko48jY3NiA2pgy2Nfp1mea1Tds1HdB15cV0wcH0uc30obp0may0ea70WZH0PYX0IXk0PX00IWu0HWp0EWj0DWV0AWH0FW30DVx0BVs07Vm06V400UH05Tb0BT50GSa0ES40IQ70aOD13MJ1hF13m8n7x55EP4IFa3WGp2zI72rIU2dIn2VJ72DJq1sKa1eMJ0zOS0WQZ0DSk0ASx0ETB0BTQ0ATa07Ti06Ts03UQ09Ux06VV05Vf00Vn00Vx.c.W000LW0D1W0D1CSXD1P3E5M7FzKcGKK5GjJcH5JTHDJNHNJEHUIaHzHzIaHUJEHNJNHDJTH5JcGeKAGAKmFnMQFHNGEkODEOP8EIPPEEPfE8PuDtQYDhR8DaRnDWS6DNSRDJSkDGTBDBTdD7U4D4UOD9UiD7V0D2VYByW4D1WdD2WlD5WsD7X0D9XJD4XeD7XwDAYGDGYaDJYtDKZ1DIZ8DJZHDNZbDWZuDaaEDnbJEDcJEcdMEldjEve7F8eUFefIG5g6GggsIwjsNUmNR8nIS6nZT4nkU4ntUOnwUinrV0ntVZnyW9o3WjnzWpnyWunuX0ntXZnpY8nsYinnaZnXcRmre5m1gqkfjAicktg5laf5mBe0mecsmmcXmqcAmybpn5bYnFbHnIaynNajnPaUnSaEnXZunfZbniZHnlYpnpYPntXwnwXenrXJntX0nwWfnzWNo0W0LnzW0zzW0zzW0CzzVlzzVTzzVDzzV4zvUxzuUpzqU5zuTOzoSezZQtzBPAylNSyYMcyAKnxrJyxQIpwuHewFGaw7GNw2G7vuFuvPF4usEEuHDRqd7Vm042gH1qec1BcS0eah0PaJ0MZw0MZZ0IZ70EYg08YE06Xr04XU08X506Wh04WS00W000.ffc2d8.W000LW0D0CWKD1WcD4WuD7XFD9XcD4XwD7YvDGZuDUasDjbTDrc1E6cbEKhAG6kwJomjPRnKQxnfSZntU9nwUWnrUrntVDnvVUnzVko1W0LzzW0zzW0CzzVlzzVTzzVDzzV4zvUxzuUpzsUSzwU3zuThzuTZzqTSzpTJzlSqznSNzjRtz5NWxUIUv9EhuNDPtMBHsQA5Lpx7dCom6hne5fmK4rjh3Fgu1tdu16dE0wcX0hbp0aay0Ta70KZH0DZ30AYp0EYc0BYW0AYR07YK06Xt02XS09X005Wf02WN00W000",
+        },
+      ].map((s) => ({ ...s, character: "own" }));
+      const alive = $("#alive"),
+        told = $("#told");
+      function wake(i) {
+        alive.spec = LOGOS[i];
+        press($("#was"), "i", String(i));
+        $("#edit").href = "build.html" + toHash(alive.spec, "3d");
+        alive.play("wow");
+      }
+      $("#was").onclick = (e) => {
+        const b = e.target.closest("button");
+        if (b) wake(+b.dataset.i);
+      };
+      $("#pick").onclick = () => $("#logo").click();
+      logoField($("#logo"), async (file) => {
+        told.textContent = "Looking at your logo.";
+        $("#fromlogo").classList.add("busy");
+        $("#fromlogo").scrollIntoView({ block: "nearest", behavior: "smooth" });
+        await new Promise((ok) => setTimeout(ok, 40)); // let the words appear first
+        try {
+          const [best] = await DollopLogo.read(file, { color: spec.color }),
+            b = $("#was").children[3] || document.createElement("button"),
+            img = new Image();
+          img.src = URL.createObjectURL(file);
+          img.alt = "";
+          b.dataset.i = 3;
+          b.setAttribute("aria-label", "Your logo");
+          b.replaceChildren(img);
+          $("#was").append(b);
+          LOGOS[3] = best.mascot;
+          wake(3);
+          told.textContent = "Here it is. You can change everything in the builder.";
+        } catch (e) {
+          told.textContent = e.message;
+        }
+        $("#fromlogo").classList.remove("busy");
+      });
+      wake(0);
       const s1 = $("#s1"),
         s2 = $("#s2"),
         s3 = $("#s3");
